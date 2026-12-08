@@ -1,0 +1,257 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ======================================
+// ENUMS
+// ======================================
+
+enum UserRole {
+  BUYER
+  SUPPLIER
+  COORDINATOR
+}
+
+enum ProduceName {
+  TOMATO
+  PEPPER
+}
+
+enum ProduceUnit {
+  CRATE
+  BAG
+  KG
+}
+
+enum ListingStatus {
+  ACTIVE
+  INACTIVE
+  SOLD_OUT
+}
+
+enum BatchStatus {
+  OPEN
+  POOLED
+  IN_TRANSIT
+  DELIVERED
+  RELEASED
+}
+
+enum ReservationStatus {
+  RESERVED
+  IN_TRANSIT
+  DELIVERED
+  RELEASED
+  CANCELLED
+}
+
+enum IssueStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+// ======================================
+// USER
+// ======================================
+
+model User {
+  id              String    @id @default(uuid())
+  fullName        String
+  phoneNumber     String    @unique
+  passwordHash    String
+  role            UserRole
+  isActive        Boolean   @default(true)
+  phoneVerifiedAt DateTime?
+
+  zoneId          String?
+  zone            Zone?     @relation(fields: [zoneId], references: [id])
+
+  listings        ProduceListing[] @relation("SupplierListings")
+  reservations    BatchOrder[]     @relation("BuyerReservations")
+  statusEvents    StatusEvent[]    @relation("StatusChangedBy")
+  reportedIssues  DeliveryIssue[]  @relation("IssueReportedBy")
+  resolvedIssues  DeliveryIssue[]  @relation("IssueResolvedBy")
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([role])
+}
+
+// ======================================
+// DELIVERY ZONE
+// ======================================
+
+model Zone {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+
+  users       User[]
+  batches     Batch[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ======================================
+// PRODUCE LISTING
+// ======================================
+
+model ProduceListing {
+  id                String        @id @default(uuid())
+
+  supplierId        String
+  supplier          User          @relation("SupplierListings", fields: [supplierId], references: [id])
+
+  produceName       ProduceName
+  description       String?
+
+  quantityAvailable Decimal       @db.Decimal(12, 2)
+  allocatedQuantity Decimal       @default(0) @db.Decimal(12, 2)
+
+  unit              ProduceUnit
+  pricePerUnit      Decimal       @db.Decimal(12, 2)
+
+  harvestDate       DateTime?
+  status            ListingStatus @default(ACTIVE)
+
+  batches           Batch[]
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([supplierId])
+  @@index([produceName, status])
+}
+
+// ======================================
+// BATCH
+// ======================================
+
+model Batch {
+  id                  String      @id @default(uuid())
+
+  listingId           String
+  listing             ProduceListing @relation(fields: [listingId], references: [id])
+
+  zoneId              String
+  zone                Zone        @relation(fields: [zoneId], references: [id])
+
+  targetQuantity      Decimal     @db.Decimal(12, 2)
+  reservedQuantity    Decimal     @default(0) @db.Decimal(12, 2)
+
+  minimumPercentage   Int         @default(80)
+
+  deadline            DateTime
+  pickupDate          DateTime
+
+  supplierConfirmedAt DateTime?
+  confirmedQuantity   Decimal?    @db.Decimal(12, 2)
+
+  status              BatchStatus @default(OPEN)
+
+  reservations        BatchOrder[]
+  statusEvents        StatusEvent[]
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([listingId])
+  @@index([zoneId, status])
+  @@index([deadline])
+}
+
+// ======================================
+// BUYER RESERVATION
+// ======================================
+
+model BatchOrder {
+  id          String            @id @default(uuid())
+
+  batchId     String
+  batch       Batch             @relation(fields: [batchId], references: [id])
+
+  buyerId     String
+  buyer       User              @relation("BuyerReservations", fields: [buyerId], references: [id])
+  quantity    Decimal           @db.Decimal(12, 2)
+  status      ReservationStatus @default(RESERVED)
+
+  deliveredAt DateTime?
+
+  issues      DeliveryIssue[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([batchId])
+  @@index([buyerId, status])
+}
+
+// ======================================
+// BATCH STATUS HISTORY
+// ======================================
+
+model StatusEvent {
+  id             String      @id @default(uuid())
+
+  batchId        String
+  batch           Batch       @relation(fields: [batchId], references: [id])
+
+  previousStatus BatchStatus?
+  newStatus      BatchStatus
+
+  note           String?
+
+  changedById    String
+  changedBy      User        @relation("StatusChangedBy", fields: [changedById], references: [id])
+
+  createdAt      DateTime @default(now())
+
+  @@index([batchId, createdAt])
+}
+
+// ======================================
+// DELIVERY ISSUE
+// ======================================
+
+model DeliveryIssue {
+  id             String      @id @default(uuid())
+
+  batchOrderId   String
+  batchOrder     BatchOrder  @relation(fields: [batchOrderId], references: [id])
+
+  buyerId        String
+  buyer          User        @relation("IssueReportedBy", fields: [buyerId], references: [id])
+
+  description    String
+  imageUrl       String
+
+  status         IssueStatus @default(OPEN)
+
+  resolutionNote String?
+
+  resolvedById   String?
+  resolvedBy     User?       @relation("IssueResolvedBy", fields: [resolvedById], references: [id])
+
+  resolvedAt     DateTime?
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status])
+  @@index([batchOrderId])
+}

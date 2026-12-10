@@ -11,7 +11,7 @@ router.use(protect);
 
 router.get('/dashboard', controller.getDashboard);
 router.get('/batches', controller.getBatches);
-router.patch('/batches/:batchId/status', controller.updateBatchStatus);
+router.patch('/issues/:issueId', issuesController.updateIssueStatus);
 
 router.get('/issues', issuesController.getAllIssues);
 router.patch('/issues/:issueId/status', issuesController.updateIssueStatus);

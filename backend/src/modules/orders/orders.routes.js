@@ -9,7 +9,7 @@ router.use(protect);
 
 router.get('/me', controller.getMyOrders);
 router.get('/:orderId', controller.getOrderById);
-router.post('/:orderId/confirm-delivery', controller.confirmDelivery);
+router.post('/:orderId/confirm-receipt', ordersController.confirmReceipt);
 
 // Buyer reports issue on an order
 router.post('/:orderId/issues', issuesController.createIssue);

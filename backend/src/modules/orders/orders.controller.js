@@ -20,9 +20,9 @@ export async function getOrderById(req, res) {
   }
 }
 
-export async function confirmDelivery(req, res) {
+export async function confirmReceipt(req, res) {
   try {
-    const order = await service.confirmDelivery(req.params.orderId, req.user.id);
+    const order = await service.confirmReceipt(req.params.orderId, req.user.id);
     res.json({ success: true, data: order });
   } catch (e) {
     if (e.message === 'ORDER_NOT_FOUND')

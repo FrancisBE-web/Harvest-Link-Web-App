@@ -31,7 +31,7 @@ export async function getOrderById(orderId, buyerId) {
   return order;
 }
 
-export async function confirmDelivery(orderId, buyerId) {
+export async function confirmReceipt(orderId, buyerId) {
   const order = await prisma.batchOrder.findFirst({
     where: { id: orderId, buyerId },
   });

@@ -5,26 +5,51 @@ export async function getMyOrders(buyerId, query) {
   const where = { buyerId };
   if (status) where.status = status;
 
-  return prisma.batchOrder.findMany({
-    where,
-    include: {
-      batch: { include: { produce: true, supplier: true } },
-      statusEvents: { orderBy: { createdAt: 'asc' } },
-      deliveryIssues: true,
+  const [orders, total] = await Promise.all([
+    prisma.batchOrder.findMany({
+      where,
+      include: {
+        batch: {
+          include: {
+            listing: {
+              include: { supplier: true },
+            },
+            zone: true,
+            statusEvents: { orderBy: { createdAt: 'asc' } },
+          },
+        },
+        issues: true, // NOT deliveryIssues
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (Number(page) - 1) * Number(limit),
+      take: Number(limit),
+    }),
+    prisma.batchOrder.count({ where }),
+  ]);
+
+  return {
+    orders,
+    pagination: {
+      page: Number(page),
+      limit: Number(limit),
+      total,
+      totalPages: Math.ceil(total / Number(limit)),
     },
-    orderBy: { createdAt: 'desc' },
-    skip: (Number(page) - 1) * Number(limit),
-    take: Number(limit),
-  });
+  };
 }
 
 export async function getOrderById(orderId, buyerId) {
   const order = await prisma.batchOrder.findFirst({
     where: { id: orderId, buyerId },
     include: {
-      batch: { include: { produce: true, supplier: true } },
-      statusEvents: { orderBy: { createdAt: 'asc' } },
-      deliveryIssues: true,
+      batch: {
+        include: {
+          listing: { include: { supplier: true } },
+          zone: true,
+          statusEvents: { orderBy: { createdAt: 'asc' } },
+        },
+      },
+      issues: true,
     },
   });
   if (!order) throw new Error('ORDER_NOT_FOUND');
@@ -37,25 +62,21 @@ export async function confirmReceipt(orderId, buyerId) {
   });
   if (!order) throw new Error('ORDER_NOT_FOUND');
   if (order.status === 'DELIVERED') throw new Error('ALREADY_DELIVERED');
-  if (!['CONFIRMED', 'IN_TRANSIT', 'SHIPPED'].includes(order.status)) {
+
+  // Real schema: Reservation can only be confirmed when IN_TRANSIT
+  // There is no CONFIRMED / SHIPPED in ReservationStatus
+  
+  if (order.status !== 'IN_TRANSIT') {
     throw new Error('CANNOT_CONFIRM_YET');
   }
 
-  const updated = await prisma.batchOrder.update({
+  // NOTE: We do NOT create a StatusEvent here.
+  // StatusEvent in this schema is BATCH-level only (BatchStatus),
+  // not order-level. Creating one here would mark the whole batch DELIVERED
+  // when only one buyer confirms. Timeline comes from batch.statusEvents.
+
+  return prisma.batchOrder.update({
     where: { id: orderId },
     data: { status: 'DELIVERED', deliveredAt: new Date() },
   });
-
-  await prisma.statusEvent.create({
-    data: {
-      batchOrderId: orderId,
-      batchId: order.batchId,
-      changedBy: buyerId,
-      previousStatus: order.status,
-      newStatus: 'DELIVERED',
-      note: 'Buyer confirmed receipt',
-    },
-  });
-
-  return updated;
 }

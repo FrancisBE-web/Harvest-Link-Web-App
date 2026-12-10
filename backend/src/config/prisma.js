@@ -6,7 +6,6 @@ const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
 });
 
-// Prevent multiple Prisma Clients in dev (nodemon hot-reload)
 const globalForPrisma = globalThis;
 
 const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter });

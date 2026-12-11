@@ -6,6 +6,7 @@ const profileSelect = {
   phoneNumber: true,
   role: true,
   isActive: true,
+  phoneVerifiedAt: true,
   zoneId: true,
   zone: {
     select: {
@@ -28,6 +29,7 @@ const userModel = {
         passwordHash: true,
         role: true,
         isActive: true,
+        phoneVerifiedAt: true,
       },
     });
   },
@@ -62,6 +64,22 @@ const userModel = {
     return prisma.user.update({
       where: { id },
       data,
+      select: profileSelect,
+    });
+  },
+
+  markPhoneVerified(id) {
+    return prisma.user.update({
+      where: { id },
+      data: { phoneVerifiedAt: new Date() },
+      select: profileSelect,
+    });
+  },
+
+  updatePassword(id, passwordHash) {
+    return prisma.user.update({
+      where: { id },
+      data: { passwordHash },
       select: profileSelect,
     });
   },

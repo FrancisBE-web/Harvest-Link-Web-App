@@ -1,7 +1,9 @@
 import { Router } from "express";
 import {
   createProduceListing,
+  deactivateProduceListing,
   getProduceListing,
+  getMyProduceListings,
   getProduceListings,
   updateProduceListing,
 } from "../controllers/produce.controllers.js";
@@ -17,6 +19,24 @@ produceRouter.post(
   createProduceListing,
 );
 produceRouter.get("/", getProduceListings);
+produceRouter.get(
+  "/mine",
+  authenticateToken,
+  requireRole("SUPPLIER"),
+  getMyProduceListings,
+);
+produceRouter.get(
+  "/my-listings",
+  authenticateToken,
+  requireRole("SUPPLIER"),
+  getMyProduceListings,
+);
+produceRouter.patch(
+  "/:listingId/deactivate",
+  authenticateToken,
+  requireRole("SUPPLIER"),
+  deactivateProduceListing,
+);
 produceRouter.get("/:listingId", getProduceListing);
 produceRouter.patch(
   "/:listingId",

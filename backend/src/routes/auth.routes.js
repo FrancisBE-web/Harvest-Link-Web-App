@@ -4,6 +4,7 @@ import {
   createInvitation,
   forgotPassword,
   login,
+  logout,
   register,
   resendOtp,
   resetPassword,
@@ -18,6 +19,7 @@ const authRouter = Router();
 authRouter.post("/register", register);
 authRouter.post("/signup", register);
 authRouter.post("/login", login);
+authRouter.post("/logout", authenticateToken, logout);
 authRouter.post("/verify-phone", verifyPhone);
 authRouter.post("/resend-otp", resendOtp);
 authRouter.post("/forgot-password", forgotPassword);

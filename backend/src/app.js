@@ -7,6 +7,7 @@ import authRouter from "./routes/auth.routes.js";
 import userRouter from "./routes/user.routes.js";
 import zoneRouter from "./routes/zone.routes.js";
 import produceRouter from "./routes/produce.routes.js";
+import marketplaceRouter from "./routes/marketplace.routes.js";
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/users", userRouter);
 app.use("/api/zones", zoneRouter);
 app.use("/api/produce", produceRouter);
+app.use("/api/marketplace", marketplaceRouter);
 
 // Test route
 app.get("/api/health", (req, res) => {

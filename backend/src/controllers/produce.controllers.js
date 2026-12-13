@@ -105,6 +105,35 @@ export async function getProduceListings(req, res) {
   });
 }
 
+export async function getMyProduceListings(req, res) {
+  const filtersSchema = Joi.object({
+    produceName: Joi.string().valid(...produceNames),
+    status: Joi.string().valid("ACTIVE", "INACTIVE", "SOLD_OUT"),
+  }).unknown(false);
+  const { error, value } = filtersSchema.validate(req.query);
+  if (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.details[0].message,
+    });
+  }
+
+  const listings = await prisma.produceListing.findMany({
+    where: {
+      supplierId: req.user.id,
+      ...(value.produceName ? { produceName: value.produceName } : {}),
+      ...(value.status ? { status: value.status } : {}),
+    },
+    select: listingSelect,
+    orderBy: { createdAt: "desc" },
+  });
+
+  return res.status(200).json({
+    success: true,
+    data: { listings },
+  });
+}
+
 export async function getProduceListing(req, res) {
   const listing = await prisma.produceListing.findFirst({
     where: { id: req.params.listingId, status: "ACTIVE" },
@@ -155,6 +184,38 @@ export async function updateProduceListing(req, res) {
   return res.status(200).json({
     success: true,
     message: "Produce listing updated successfully",
+    data: { listing },
+  });
+}
+
+export async function deactivateProduceListing(req, res) {
+  const existingListing = await prisma.produceListing.findUnique({
+    where: { id: req.params.listingId },
+    select: { id: true, supplierId: true, status: true },
+  });
+
+  if (!existingListing) {
+    return res.status(404).json({
+      success: false,
+      message: "Produce listing not found",
+    });
+  }
+  if (existingListing.supplierId !== req.user.id) {
+    return res.status(403).json({
+      success: false,
+      message: "You can only deactivate your own produce listings",
+    });
+  }
+
+  const listing = await prisma.produceListing.update({
+    where: { id: existingListing.id },
+    data: { status: "INACTIVE" },
+    select: listingSelect,
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: "Produce listing deactivated successfully",
     data: { listing },
   });
 }

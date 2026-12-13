@@ -366,6 +366,13 @@ export async function login(req, res) {
   });
 }
 
+export async function logout(req, res) {
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
+}
+
 export async function verifyPhone(req, res) {
   const { error, value } = verifyPhoneSchema.validate(req.body);
   if (error) {

@@ -34,6 +34,17 @@ const userModel = {
     });
   },
 
+  findCredentialsById(id) {
+    return prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        passwordHash: true,
+        isActive: true,
+      },
+    });
+  },
+
   create({ fullName, phoneNumber, passwordHash, role, zoneId }) {
     return prisma.user.create({
       data: {

@@ -4,6 +4,9 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { fileURLToPath } from "node:url";
 import authRouter from "./routes/auth.routes.js";
+import userRouter from "./routes/user.routes.js";
+import zoneRouter from "./routes/zone.routes.js";
+import produceRouter from "./routes/produce.routes.js";
 
 const app = express();
 
@@ -16,6 +19,9 @@ app.use(morgan("dev"));
 const frontendDirectory = fileURLToPath(new URL("../../frontend/", import.meta.url));
 app.use(express.static(frontendDirectory));
 app.use("/api/auth", authRouter);
+app.use("/api/users", userRouter);
+app.use("/api/zones", zoneRouter);
+app.use("/api/produce", produceRouter);
 
 // Test route
 app.get("/api/health", (req, res) => {

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   acceptInvite,
+  createInvitation,
   forgotPassword,
   login,
   register,
@@ -9,6 +10,8 @@ import {
   verifyPhone,
   verifyResetOtp,
 } from "../controllers/user.controllers.js";
+import { authenticateToken } from "../middleware/auth.middleware.js";
+import { requireRole } from "../middleware/role.middleware.js";
 
 const authRouter = Router();
 
@@ -21,5 +24,11 @@ authRouter.post("/forgot-password", forgotPassword);
 authRouter.post("/verify-reset-otp", verifyResetOtp);
 authRouter.post("/reset-password", resetPassword);
 authRouter.post("/accept-invite", acceptInvite);
+authRouter.post(
+  "/invitations",
+  authenticateToken,
+  requireRole("COORDINATOR"),
+  createInvitation,
+);
 
 export default authRouter;

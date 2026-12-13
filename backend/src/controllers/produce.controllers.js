@@ -40,6 +40,7 @@ const listingSelect = {
     select: {
       id: true,
       fullName: true,
+      businessName: true,
       zone: { select: { id: true, name: true } },
     },
   },

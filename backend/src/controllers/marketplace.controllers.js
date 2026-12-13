@@ -8,6 +8,8 @@ const batchSelect = {
   targetQuantity: true,
   reservedQuantity: true,
   minimumPercentage: true,
+  pricePerUnit: true,
+  reservationsPaused: true,
   deadline: true,
   pickupDate: true,
   status: true,
@@ -26,6 +28,7 @@ const batchSelect = {
         select: {
           id: true,
           fullName: true,
+          businessName: true,
         },
       },
     },
@@ -72,6 +75,7 @@ export async function getAvailableBatches(req, res) {
   const batches = await prisma.batch.findMany({
     where: {
       status: "OPEN",
+      reservationsPaused: false,
       deadline: { gt: new Date() },
       listing: {
         status: "ACTIVE",
@@ -98,6 +102,7 @@ export async function getAvailableBatch(req, res) {
     where: {
       id: req.params.batchId,
       status: "OPEN",
+      reservationsPaused: false,
       deadline: { gt: new Date() },
       listing: { status: "ACTIVE" },
     },

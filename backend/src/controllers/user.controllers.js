@@ -19,18 +19,24 @@ function hashSecret(value) {
 
 async function createAuthOtp(phoneNumber, purpose) {
   const code = createOtp();
-  await prisma.authOtp.updateMany({
+  const user = await prisma.user.findUnique({
+    where: { phoneNumber },
+    select: { id: true },
+  });
+  if (!user) return null;
+
+  await prisma.otpCode.updateMany({
     where: {
-      phoneNumber,
+      userId: user.id,
       purpose,
       consumedAt: null,
       expiresAt: { gt: new Date() },
     },
     data: { consumedAt: new Date() },
   });
-  await prisma.authOtp.create({
+  await prisma.otpCode.create({
     data: {
-      phoneNumber,
+      userId: user.id,
       purpose,
       codeHash: await bcrypt.hash(code, 10),
       expiresAt: new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000),
@@ -45,9 +51,15 @@ async function createAuthOtp(phoneNumber, purpose) {
 }
 
 async function getValidOtp(phoneNumber, purpose, code) {
-  const otp = await prisma.authOtp.findFirst({
+  const user = await prisma.user.findUnique({
+    where: { phoneNumber },
+    select: { id: true },
+  });
+  if (!user) return null;
+
+  const otp = await prisma.otpCode.findFirst({
     where: {
-      phoneNumber,
+      userId: user.id,
       purpose,
       consumedAt: null,
       expiresAt: { gt: new Date() },
@@ -59,7 +71,7 @@ async function getValidOtp(phoneNumber, purpose, code) {
 
   const matches = await bcrypt.compare(code, otp.codeHash);
   if (!matches) {
-    await prisma.authOtp.update({
+    await prisma.otpCode.update({
       where: { id: otp.id },
       data: { attempts: { increment: 1 } },
     });
@@ -71,6 +83,7 @@ async function getValidOtp(phoneNumber, purpose, code) {
 
 const signupSchema = Joi.object({
   fullName: Joi.string().trim().min(2).max(100).required(),
+  businessName: Joi.string().trim().max(150).allow(null, ""),
   phoneNumber: Joi.string().trim().min(7).max(25).required(),
   password: Joi.string().min(8).max(72).required(),
   role: Joi.string().valid("BUYER", "SUPPLIER").required(),
@@ -101,22 +114,21 @@ const resetPasswordSchema = Joi.object({
 const acceptInviteSchema = Joi.object({
   token: Joi.string().required(),
   fullName: Joi.string().trim().min(2).max(100).required(),
+  businessName: Joi.string().trim().max(150).allow(null, ""),
   password: Joi.string().min(8).max(72).required(),
   zoneId: Joi.string().guid().allow(null),
 });
 
 const createInvitationSchema = Joi.object({
   phoneNumber: Joi.string().trim().min(7).max(25).required(),
-  fullName: Joi.string().trim().min(2).max(100).required(),
-  role: Joi.string().valid("BUYER", "SUPPLIER", "COORDINATOR").required(),
-  zoneId: Joi.string().guid().allow(null),
 }).unknown(false);
 
 const updateProfileSchema = Joi.object({
   fullName: Joi.string().trim().min(2).max(100),
+  businessName: Joi.string().trim().max(150).allow(null, ""),
   zoneId: Joi.string().guid().allow(null),
 })
-  .or("fullName", "zoneId")
+  .or("fullName", "businessName", "zoneId")
   .unknown(false);
 
 const updateMyPasswordSchema = Joi.object({
@@ -159,6 +171,7 @@ export async function register(req, res) {
   try {
     user = await userModel.create({
       fullName: value.fullName,
+      businessName: value.businessName ?? null,
       phoneNumber: value.phoneNumber,
       passwordHash,
       role: value.role,
@@ -389,7 +402,7 @@ export async function verifyPhone(req, res) {
     return res.status(404).json({ success: false, message: "User not found" });
   }
 
-  await prisma.authOtp.update({
+  await prisma.otpCode.update({
     where: { id: otp.id },
     data: { consumedAt: new Date() },
   });
@@ -450,18 +463,16 @@ export async function verifyResetOtp(req, res) {
     return res.status(400).json({ success: false, message: "Invalid or expired OTP" });
   }
 
-  const resetToken = crypto.randomBytes(32).toString("hex");
-  await prisma.authOtp.update({
+  await prisma.otpCode.update({
     where: { id: otp.id },
     data: {
-      resetTokenHash: hashSecret(resetToken),
       expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60 * 1000),
     },
   });
 
   return res.status(200).json({
     success: true,
-    data: { resetToken },
+    data: { resetToken: value.code },
   });
 }
 
@@ -477,15 +488,11 @@ export async function resetPassword(req, res) {
     });
   }
 
-  const otp = await prisma.authOtp.findFirst({
-    where: {
-      phoneNumber: value.phoneNumber,
-      purpose: "PASSWORD_RESET",
-      resetTokenHash: hashSecret(value.resetToken),
-      consumedAt: null,
-      expiresAt: { gt: new Date() },
-    },
-  });
+  const otp = await getValidOtp(
+    value.phoneNumber,
+    "PASSWORD_RESET",
+    value.resetToken,
+  );
   if (!otp) {
     return res.status(400).json({ success: false, message: "Invalid or expired reset token" });
   }
@@ -497,7 +504,7 @@ export async function resetPassword(req, res) {
 
   const passwordHash = await bcrypt.hash(value.password, 12);
   await userModel.updatePassword(user.id, passwordHash);
-  await prisma.authOtp.update({
+  await prisma.otpCode.update({
     where: { id: otp.id },
     data: { consumedAt: new Date() },
   });
@@ -520,7 +527,7 @@ export async function acceptInvite(req, res) {
     });
   }
 
-  const invitation = await prisma.invitation.findUnique({
+  const invitation = await prisma.coordinatorInvite.findFirst({
     where: { tokenHash: hashSecret(value.token) },
   });
   if (
@@ -541,10 +548,11 @@ export async function acceptInvite(req, res) {
   try {
     user = await userModel.create({
       fullName: value.fullName,
+      businessName: value.businessName ?? null,
       phoneNumber: invitation.phoneNumber,
       passwordHash,
-      role: invitation.role,
-      zoneId: value.zoneId ?? invitation.zoneId,
+      role: "COORDINATOR",
+      zoneId: value.zoneId ?? null,
     });
   } catch (inviteError) {
     if (inviteError?.code === "P2002") {
@@ -553,9 +561,12 @@ export async function acceptInvite(req, res) {
     throw inviteError;
   }
 
-  await prisma.invitation.update({
+  await prisma.coordinatorInvite.update({
     where: { id: invitation.id },
-    data: { acceptedAt: new Date() },
+    data: {
+      acceptedAt: new Date(),
+      acceptedUserId: user.id,
+    },
   });
   await userModel.markPhoneVerified(user.id);
 
@@ -585,42 +596,32 @@ export async function createInvitation(req, res) {
     });
   }
 
-  if (value.zoneId) {
-    const zone = await prisma.zone.findFirst({
-      where: { id: value.zoneId, isActive: true },
-      select: { id: true },
-    });
-    if (!zone) {
-      return res.status(404).json({
-        success: false,
-        message: "Active delivery zone not found",
-      });
-    }
-  }
-
   const token = crypto.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + INVITATION_TTL_HOURS * 60 * 60 * 1000);
-  const invitation = await prisma.invitation.upsert({
+  const existingInvitation = await prisma.coordinatorInvite.findFirst({
     where: { phoneNumber: value.phoneNumber },
-    create: {
-      ...value,
-      tokenHash: hashSecret(token),
-      expiresAt,
-    },
-    update: {
-      ...value,
-      tokenHash: hashSecret(token),
-      expiresAt,
-      acceptedAt: null,
-    },
     select: {
       id: true,
-      phoneNumber: true,
-      role: true,
-      expiresAt: true,
-      createdAt: true,
     },
   });
+  const invitation = existingInvitation
+    ? await prisma.coordinatorInvite.update({
+        where: { id: existingInvitation.id },
+        data: {
+          tokenHash: hashSecret(token),
+          expiresAt,
+          acceptedAt: null,
+          acceptedUserId: null,
+        },
+      })
+    : await prisma.coordinatorInvite.create({
+        data: {
+          phoneNumber: value.phoneNumber,
+          tokenHash: hashSecret(token),
+          invitedById: req.user.id,
+          expiresAt,
+        },
+      });
 
   return res.status(201).json({
     success: true,

@@ -1,0 +1,173 @@
+import prisma from "../../config/prisma.js";
+import { Prisma } from "@prisma/client";
+
+const createError = (message, statusCode) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
+
+export const createBatch = async ({
+  listingId,
+  supplierId,
+  zoneId,
+  targetQuantity,
+  pricePerUnit,
+  deadline,
+  pickupDate,
+}) => {
+  // 1. Validate the target quantity
+  if (
+    targetQuantity === undefined ||
+    !Number.isFinite(Number(targetQuantity)) ||
+    Number(targetQuantity) <= 0
+  ) {
+    throw createError("Target quantity must be greater than zero", 400);
+  }
+
+  const target = new Prisma.Decimal(targetQuantity);
+
+  // 2. Validate the dates
+  const batchDeadline = new Date(deadline);
+  const batchPickupDate = new Date(pickupDate);
+
+  if (
+    !deadline ||
+    !pickupDate ||
+    Number.isNaN(batchDeadline.getTime()) ||
+    Number.isNaN(batchPickupDate.getTime())
+  ) {
+    throw createError("Valid deadline and pickup date are required", 400);
+  }
+
+  const now = new Date();
+  const twentyFourHours = 24 * 60 * 60 * 1000;
+
+  if (batchDeadline <= now) {
+    throw createError("Batch deadline must be in the future", 400);
+  }
+
+  if (batchPickupDate <= batchDeadline + twentyFourHours) {
+    throw createError(
+      "Pickup date must be at least 24 hours after the deadline",
+      400
+    );
+  }
+
+  // 3. Run related database operations in one transaction
+  return await prisma.$transaction(
+    async (tx) => {
+      // Find the produce listing
+      const listing = await tx.produceListing.findUnique({
+        where: { id: listingId },
+      });
+
+      if (!listing) {
+        throw createError("Produce listing not found", 404);
+      }
+
+      // Confirm supplier ownership
+      if (listing.supplierId !== supplierId) {
+        throw createError(
+          "You are not authorized to create a batch from this listing",
+          403
+        );
+      }
+
+      if (listing.status !== "ACTIVE") {
+        throw createError("This produce listing is not active", 400);
+      }
+
+      // Confirm delivery zone
+      const zone = await tx.zone.findUnique({
+        where: { id: zoneId },
+      });
+
+      if (!zone || !zone.isActive) {
+        throw createError("Delivery zone not found or inactive", 404);
+      }
+
+      // 4. Check remaining listing quantity
+      const remainingQuantity = listing.quantityAvailable.minus(
+        listing.allocatedQuantity
+      );
+
+      if (target.gt(remainingQuantity)) {
+        throw createError(
+          Only `${remainingQuantity.toString()} units are available`,
+          400
+        );
+      }
+
+      // 5. Use batch price or fall back to listing price
+      const batchPrice =
+        pricePerUnit === undefined || pricePerUnit === null
+          ? listing.pricePerUnit
+          : new Prisma.Decimal(pricePerUnit);
+
+      if (!batchPrice.isFinite() || batchPrice.lte(0)) {
+        throw createError("Price per unit must be greater than zero", 400);
+      }
+
+      // 6. Update allocated quantity safely
+      const newAllocatedQuantity =
+        listing.allocatedQuantity.plus(target);
+
+      const isSoldOut = newAllocatedQuantity.gte(
+        listing.quantityAvailable
+      );
+
+      const allocation = await tx.produceListing.updateMany({
+        where: {
+          id: listingId,
+          supplierId,
+          status: "ACTIVE",
+          allocatedQuantity: listing.allocatedQuantity,
+        },
+        data: {
+          allocatedQuantity: { increment: target },
+          ...(isSoldOut ? { status: "SOLD_OUT" } : {}),
+        },
+      });
+
+      if (allocation.count === 0) {
+        throw createError(
+          "Listing availability changed. Please try again",
+          409
+        );
+      }
+
+      // 7. Create the batch
+      const batch = await tx.batch.create({
+        data: {
+          listingId,
+          zoneId,
+          targetQuantity: target,
+          pricePerUnit: batchPrice,
+          deadline: batchDeadline,
+          pickupDate: batchPickupDate,
+        },
+        include: {
+          listing: true,
+          zone: true,
+        },
+      });
+
+// 8. Record initial batch status
+      await tx.statusEvent.create({
+        data: {
+          batchId: batch.id,
+          previousStatus: null,
+          newStatus: "OPEN",
+          note: "Batch created",
+          changedById: supplierId,
+        },
+      });
+
+      return batch;
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    }
+  );
+};

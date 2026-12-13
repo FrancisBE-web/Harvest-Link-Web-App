@@ -19,4 +19,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.use("/api/produce", batchRoutes);
+
 export default app;

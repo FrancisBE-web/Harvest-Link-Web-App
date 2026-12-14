@@ -49,6 +49,8 @@ enum BatchStatus {
 
 enum ReservationStatus {
   RESERVED
+  ACTION_REQUIRED
+  ROLLED_OVER
   IN_TRANSIT
   DELIVERED
   RELEASED
@@ -62,6 +64,18 @@ enum IssueStatus {
   REJECTED
 }
 
+enum IssueCategory {
+  BRUISED_OR_SPOILED
+  FEWER_CRATES
+  WRONG_CROP
+  OTHER
+}
+
+enum OtpPurpose {
+  PHONE_VERIFICATION
+  PASSWORD_RESET
+}
+
 // ======================================
 // USER
 // ======================================
@@ -69,6 +83,7 @@ enum IssueStatus {
 model User {
   id              String    @id @default(uuid())
   fullName        String
+  businessName    String?
   phoneNumber     String    @unique
   passwordHash    String
   role            UserRole
@@ -80,9 +95,17 @@ model User {
 
   listings        ProduceListing[] @relation("SupplierListings")
   reservations    BatchOrder[]     @relation("BuyerReservations")
+
   statusEvents    StatusEvent[]    @relation("StatusChangedBy")
+  reservationStatusEvents ReservationStatusEvent[] @relation("ReservationStatusChangedBy")
+
   reportedIssues  DeliveryIssue[]  @relation("IssueReportedBy")
   resolvedIssues  DeliveryIssue[]  @relation("IssueResolvedBy")
+
+  otpCodes        OtpCode[]
+
+  coordinatorInvitesSent CoordinatorInvite[] @relation("CoordinatorInvitesSent")
+  acceptedCoordinatorInvite CoordinatorInvite? @relation("CoordinatorInviteAccepted")
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -156,6 +179,9 @@ model Batch {
 
   minimumPercentage   Int         @default(80)
 
+  pricePerUnit        Decimal     @db.Decimal(12, 2)
+  reservationsPaused  Boolean     @default(false)
+
   deadline            DateTime
   pickupDate          DateTime
 
@@ -163,7 +189,6 @@ model Batch {
   confirmedQuantity   Decimal?    @db.Decimal(12, 2)
 
   status              BatchStatus @default(OPEN)
-
   reservations        BatchOrder[]
   statusEvents        StatusEvent[]
 
@@ -187,12 +212,24 @@ model BatchOrder {
 
   buyerId     String
   buyer       User              @relation("BuyerReservations", fields: [buyerId], references: [id])
+
   quantity    Decimal           @db.Decimal(12, 2)
+
+  unitPriceAtReservation Decimal @db.Decimal(12, 2)
+  totalPrice  Decimal            @db.Decimal(12, 2)
+
   status      ReservationStatus @default(RESERVED)
 
   deliveredAt DateTime?
 
+  // The replacement reservation points to the original reservation.
+  replacedReservationId String? @unique
+  replacedReservation   BatchOrder? @relation("ReservationRollover",fields: [replacedReservationId],references: [id])
+
+  replacementReservation BatchOrder? @relation("ReservationRollover")
+
   issues      DeliveryIssue[]
+  statusEvents ReservationStatusEvent[]
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -209,7 +246,7 @@ model StatusEvent {
   id             String      @id @default(uuid())
 
   batchId        String
-  batch           Batch       @relation(fields: [batchId], references: [id])
+  batch          Batch       @relation(fields: [batchId], references: [id])
 
   previousStatus BatchStatus?
   newStatus      BatchStatus
@@ -225,6 +262,30 @@ model StatusEvent {
 }
 
 // ======================================
+// RESERVATION STATUS HISTORY
+// ======================================
+
+model ReservationStatusEvent {
+  id             String            @id @default(uuid())
+
+  batchOrderId   String
+  batchOrder     BatchOrder        @relation(fields: [batchOrderId], references: [id])
+
+  previousStatus ReservationStatus?
+  newStatus      ReservationStatus
+
+  note           String?
+
+  // Nullable because some changes may be system-generated.
+  changedById    String?
+  changedBy  User?  @relation("ReservationStatusChangedBy",fields: [changedById], references: [id] )
+
+  createdAt      DateTime @default(now())
+
+  @@index([batchOrderId, createdAt])
+}
+
+// ======================================
 // DELIVERY ISSUE
 // ======================================
 
@@ -237,7 +298,10 @@ model DeliveryIssue {
   buyerId        String
   buyer          User        @relation("IssueReportedBy", fields: [buyerId], references: [id])
 
-  description    String
+  category       IssueCategory
+  affectedQuantity Decimal   @db.Decimal(12, 2)
+
+  description    String?
   imageUrl       String
 
   status         IssueStatus @default(OPEN)
@@ -254,4 +318,52 @@ model DeliveryIssue {
 
   @@index([status])
   @@index([batchOrderId])
+}
+
+// ======================================
+// OTP CODE
+// ======================================
+
+model OtpCode {
+  id          String     @id @default(uuid())
+
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  codeHash    String
+  purpose     OtpPurpose
+
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  attempts    Int        @default(0)
+
+  createdAt   DateTime @default(now())
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+// ======================================
+// COORDINATOR INVITATION
+// ======================================
+
+model CoordinatorInvite {
+  id            String   @id @default(uuid())
+
+  phoneNumber   String
+  tokenHash     String   @unique
+
+  invitedById   String
+  invitedBy     User     @relation("CoordinatorInvitesSent",fields: [invitedById], references: [id])
+
+  acceptedUserId String? @unique
+  acceptedUser   User?   @relation("CoordinatorInviteAccepted",fields: [acceptedUserId],references: [id])
+
+  expiresAt     DateTime
+  acceptedAt    DateTime?
+
+  createdAt     DateTime @default(now())
+
+  @@index([phoneNumber])
+  @@index([expiresAt])
 }

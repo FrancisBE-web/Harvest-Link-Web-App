@@ -1,4 +1,4 @@
-import { createBatch } from "./batch.service.js";
+import { createBatch } from "./batch.services.js";
 
 export const createBatchController = async (req, res, next) => {
   try {

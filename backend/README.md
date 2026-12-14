@@ -1,15 +1,9 @@
 # HarvestLink — Backend
 
-HarvestLink is a mobile-first platform that connects small food businesses
-(buyers) with farmers and produce aggregators (suppliers) through pooled bulk orders.
-
-Buyers combine their produce requirements into shared batches, helping them
-access competitive prices and share delivery costs, while giving suppliers
-more predictable demand.
+HarvestLink is a mobile-first platform that connects small food businesses (buyers) with farmers and produce aggregators (suppliers) through pooled bulk orders.
+Buyers combine their produce requirements into shared batches, helping them access competitive prices and share delivery costs, while giving suppliers more predictable demand.
 
 This repository contains the backend API for the HarvestLink MVP.
-
----
 
 ## Table of Contents
 
@@ -68,7 +62,8 @@ backend/
 ├── .env                # NEVER commit this
 ├── .env.example        # Safe template - commit this
 ├── package.json
-└── README.mdjavascript
+└── README.md
+
 ## Prerequisites
 
 - Node.js v18 or higher
@@ -82,26 +77,88 @@ backend/
 
 ```bash
 git clone https://github.com/FrancisBE-web/Harvest-Link-Web-App.git
-cd Harvest-Link-Web-App/backend2. Installbashnpm installEnvironment Variables
-Copy example:bashcp .env.example .envFill in your real values in .env:envDATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/harvestlink?schema=public"
+cd Harvest-Link-Web-App/backend
+
+2. Install 
+npm install
+
+Environment Variables
+Copy example:
+cp .env.example .env
+
+Fill in your real values in .env
+DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/harvestlink?schema=public"
 PORT=5000
-JWT_SECRET=your-super-secret-jwt-key-here⚠️ SECURITY: Never commit your real .env.
-.gitignore already has:javascript.env
+JWT_SECRET=your-super-secret-jwt-key-here
+
+⚠️ SECURITY: Never commit your real .env.
+.gitignore already has
+.env
 .env.*
-!.env.exampleOnly .env.example should be pushed.Database & Prisma 7
+!.env.example
+Only .env.example should be pushed.
+
+Database & Prisma 7
 This project uses Prisma 7. The client is generated to node_modules/@prisma/client.
-IMPORTANT: Prisma 7 needs DATABASE_URL even just to generate. If your .env has DATABASE_URL= empty, generate will fail with:javascriptCannot resolve environment variable: DATABASE_URLFix: put at least a dummy URL in .env for generation, then replace with the real one later.
-Generate Clientbashnpx prisma generateYou should see:javascript✔ Generated Prisma Client (v7.10.1) to .\node_modules\@prisma\clientCreate Database (local only)
-If you use a local Postgres:bashcreatedb harvestlink
+IMPORTANT: Prisma 7 needs DATABASE_URL even just to generate. If your .env has DATABASE_URL= empty, generate will fail with:
+Cannot resolve environment variable: DATABASE_URL
+
+Fix: put at least a dummy URL in .env for generation, then replace with the real one later.
+
+Generate Client
+npx prisma generate
+You should see:
+✔ Generated Prisma Client (v7.10.1) to .\node_modules\@prisma\client
+
+Create Database (local only)
+If you use a local Postgres:
+createdb harvestlink
 # or
-psql -U postgres -c "CREATE DATABASE harvestlink;"Migrate bash npx prisma migrate dev --name initPrisma Studiobash npx prisma studioRunning the Server
-Development:bash npm run devProduction:bash npm startServer runs on:javascripthttp://localhost:5000Health check:javascriptGET /api/healthResponse:json
+psql -U postgres -c "CREATE DATABASE harvestlink;
+
+Migrate 
+npx prisma migrate dev --name init
+
+Prisma Studio
+npx prisma studio
+
+Running the Server
+Development:
+npm run dev
+
+Production: 
+npm start
+
+Server runs on:
+http://localhost:5000
+
+Health check:
+GET /api/health
+
+Response:
+
 {
   "success": true,
   "message": "HarvestLink API is running"
 }
-Note: GET /favicon.ico 404 in logs is normal — it's just the browser asking for an icon.Authentication
-All /api/orders and /api/coordinator routes require JWT:javascriptAuthorization: Bearer <your-jwt-token>Route GroupWho can access/api/orders/*Any logged-in user (protect)/api/coordinator/*COORDINATOR only (protect + authorize('COORDINATOR'))There is NO ADMIN role in this project. UserRole is only BUYER, SUPPLIER, COORDINATOR.There is NO email field in User. Login is by phoneNumber. When Dev A builds login, token must be signed as:jsjwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET)src/middlewares/auth.js is a temporary minimal JWT middleware. It will be replaced by Dev A's full Auth module.API Reference
+Note: GET /favicon.ico 404 in logs is normal — it's just the browser asking for an icon.
+
+Authentication
+All /api/orders and /api/coordinator routes require JWT:
+Authorization: Bearer <your-jwt-token>
+
+Route Group         Who can access
+/api/orders/*       Any logged-in user (protect)
+/api/coordinator/*  COORDINATOR only (protect +        authorize('COORDINATOR'))
+
+There is NO ADMIN role in this project. UserRole is only BUYER, SUPPLIER, COORDINATOR.
+
+There is NO email field in User. Login is by phoneNumber. When Dev A builds login, token must be signed as:
+jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET)
+
+src/middlewares/auth.js is a temporary minimal JWT middleware. It will be replaced by Dev A's full Auth module.
+
+API Reference
 Base URL: http://localhost:5000/api
 Orders (Buyer)
 1. Get My OrdershttpGET /api/orders/me?status=IN_TRANSIT&page=1&limit=20Response:json{

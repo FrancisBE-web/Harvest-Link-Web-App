@@ -3,82 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f4f0" />
-    <title>HarvestLink | Create account</title>
-    <link rel="stylesheet" href="/styles.css" />
-    <script type="module" src="/app.js"></script>
+    <meta name="theme-color" content="#174c39" />
+    <meta
+      name="description"
+      content="HarvestLink connects buyers and suppliers around shared produce batches."
+    />
+    <title>HarvestLink — Fresh produce, ordered together</title>
   </head>
   <body>
-    <main class="page-shell">
-      <section id="role-screen" class="screen" aria-labelledby="role-heading">
-        <header class="brand" aria-label="HarvestLink">
-          <svg class="brand-mark" viewBox="0 0 100 52" aria-hidden="true">
-            <path d="M50 46V14M50 29 33 12M50 36 68 17M39 18c-9 0-13-5-13-12 8 0 13 4 13 12ZM47 27c-9 0-14-5-14-12 8 0 14 4 14 12ZM61 23c0-9 5-14 13-14 0 8-5 14-13 14ZM54 32c0-9 5-14 13-14 0 8-5 14-13 14Z" />
-          </svg>
-          <span>HarvestLink</span>
-        </header>
-
-        <div class="role-content">
-          <h1 id="role-heading">Select your role</h1>
-          <div class="role-options">
-            <button class="role-option role-supplier" type="button" data-role="SUPPLIER">
-              <svg viewBox="0 0 32 32" aria-hidden="true">
-                <path d="M5 10h22v17H5zM4 7h24l-2 5H6zM10 21l4-4 3 3 5-5" />
-              </svg>
-              <span>Supplier</span>
-            </button>
-            <button class="role-option role-buyer" type="button" data-role="BUYER">
-              <svg viewBox="0 0 32 32" aria-hidden="true">
-                <path d="M3 5h4l3.2 16.3h15L29 10H9M12 26.5h.1M23 26.5h.1" />
-              </svg>
-              <span>Buyer</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section id="signup-screen" class="screen signup-screen" aria-labelledby="signup-heading" hidden>
-        <button id="back-button" class="back-button" type="button">← Change role</button>
-        <header class="signup-heading">
-          <h1 id="signup-heading">Create account</h1>
-          <p>Sign up as <strong id="selected-role"></strong></p>
-        </header>
-        <p class="form-intro">Kindly enter your personal details.</p>
-
-        <form id="signup-form" novalidate>
-          <label class="field">
-            <span>Full name</span>
-            <input name="fullName" type="text" autocomplete="name" minlength="2" maxlength="100" required />
-          </label>
-
-          <label class="field">
-            <span>Phone number</span>
-            <span class="phone-input">
-              <span class="country-code">+234</span>
-              <input name="phoneNumber" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="801 234 5678" required />
-            </span>
-          </label>
-
-          <label class="field">
-            <span>Password</span>
-            <span class="password-input">
-              <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required />
-              <button class="toggle-password" type="button" aria-label="Show password" data-password-toggle>Show</button>
-            </span>
-          </label>
-
-          <label class="field">
-            <span>Confirm password</span>
-            <span class="password-input">
-              <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required />
-              <button class="toggle-password" type="button" aria-label="Show confirmation password" data-password-toggle>Show</button>
-            </span>
-          </label>
-
-          <p id="signup-message" class="signup-message" role="status" aria-live="polite"></p>
-          <button class="continue-button" type="submit">Continue</button>
-        </form>
-      </section>
-    </main>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

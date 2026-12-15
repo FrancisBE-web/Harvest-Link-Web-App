@@ -1,5 +1,5 @@
 import Joi from "joi";
-import prisma from "../config/prisma.js";
+import prisma from "../../config/prisma.js";
 
 const produceNames = ["TOMATO", "PEPPER"];
 

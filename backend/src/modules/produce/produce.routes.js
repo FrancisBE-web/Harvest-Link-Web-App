@@ -6,7 +6,7 @@ import {
   getMyProduceListings,
   getProduceListings,
   updateProduceListing,
-} from "../controllers/produce.controllers.js";
+} from "../../controllers/produce.controllers.js";
 import { authenticateToken } from "../middleware/auth.middleware.js";
 import { requireRole } from "../middleware/role.middleware.js";
 

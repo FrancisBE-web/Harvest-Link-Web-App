@@ -11,8 +11,8 @@ import {
   verifyPhone,
   verifyResetOtp,
 } from "../controllers/user.controllers.js";
-import { authenticateToken } from "../middleware/auth.middleware.js";
-import { requireRole } from "../middleware/role.middleware.js";
+import { authenticateToken } from "../../middlewares/auth.middleware.js";
+import { requireRole } from "../../middlewares/role.middleware.js";
 
 const authRouter = Router();
 

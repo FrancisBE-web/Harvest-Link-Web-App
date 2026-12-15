@@ -314,3 +314,78 @@ export const rolloverReservation = async (reservationId, buyerId) => {
     }
   );
 };
+
+
+
+
+export const releaseReservation = async (reservationId, buyerId) => {
+  return await prisma.$transaction(async (tx) => {
+    const reservation = await tx.batchOrder.findUnique({
+      where: { id: reservationId },
+      include: {
+        batch: {
+          select: {
+            status: true,
+          },
+        },
+      },
+    });
+
+    if (!reservation) {
+      throw createError("Reservation not found", 404);
+    }
+
+    if (reservation.buyerId !== buyerId) {
+      throw createError(
+        "You are not authorized to release this reservation",
+        403
+      );
+    }
+
+    if (reservation.status !== "ACTION_REQUIRED") {
+      throw createError(
+        "This reservation is not awaiting your decision",
+        400
+      );
+    }
+
+    if (reservation.batch.status !== "RELEASED") {
+      throw createError(
+        "This batch has not been released",
+        400
+      );
+    }
+
+    const updated = await tx.batchOrder.updateMany({
+      where: {
+        id: reservationId,
+        buyerId,
+        status: "ACTION_REQUIRED",
+      },
+      data: {
+        status: "RELEASED",
+      },
+    });
+
+    if (updated.count === 0) {
+      throw createError(
+        "Reservation status has changed. Please try again",
+        409
+      );
+    }
+
+    await tx.reservationStatusEvent.create({
+      data: {
+        batchOrderId: reservationId,
+        previousStatus: "ACTION_REQUIRED",
+        newStatus: "RELEASED",
+        note: "Buyer released reservation after batch failure",
+        changedById: buyerId,
+      },
+    });
+
+    return await tx.batchOrder.findUnique({
+      where: { id: reservationId },
+    });
+  });
+};

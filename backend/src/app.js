@@ -3,7 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 
-import batchRoutes from "./modules/batches/batch.routes";
+import batchRoutes from "./modules/batches/batch.routes.js";
 import reservationRoutes from "./modules/reservations/reservation.routes.js";
 
 const app = express();

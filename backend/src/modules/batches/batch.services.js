@@ -441,3 +441,103 @@ export const resumeBatchReservations = async (batchId, supplierId) => {
     },
   });
 };
+
+
+export const confirmBatchSupply = async ({
+  batchId,
+  supplierId,
+  confirmedQuantity,
+}) => {
+  if (
+    confirmedQuantity === undefined ||
+    !Number.isFinite(Number(confirmedQuantity)) ||
+    Number(confirmedQuantity) <= 0
+  ) {
+    throw createError(
+      "Confirmed quantity must be greater than zero",
+      400
+    );
+  }
+
+  const confirmed = new Prisma.Decimal(confirmedQuantity);
+
+  return await prisma.$transaction(async (tx) => {
+    const batch = await tx.batch.findUnique({
+      where: { id: batchId },
+      include: {
+        listing: true,
+      },
+    });
+
+    if (!batch) {
+      throw createError("Batch not found", 404);
+    }
+
+    if (batch.listing.supplierId !== supplierId) {
+      throw createError(
+        "You are not authorized to confirm this batch",
+        403
+      );
+    }
+
+    if (batch.status !== "POOLED") {
+      throw createError(
+        "Only pooled batches can have their supply confirmed",
+        400
+      );
+    }
+
+    if (batch.supplierConfirmedAt) {
+      throw createError(
+        "Supply has already been confirmed for this batch",
+        400
+      );
+    }
+
+    // Confirmed quantity must be within 10% of reserved quantity.
+    const minimumQuantity = batch.reservedQuantity.mul(
+      new Prisma.Decimal("0.9")
+    );
+
+    const maximumQuantity = batch.reservedQuantity.mul(
+      new Prisma.Decimal("1.1")
+    );
+
+    if (
+      confirmed.lt(minimumQuantity) ||
+      confirmed.gt(maximumQuantity)
+    ) {
+      throw createError(
+        "Confirmed quantity must be within 10% of the reserved quantity",
+        400
+      );
+    }
+
+    const updated = await tx.batch.updateMany({
+      where: {
+        id: batchId,
+        status: "POOLED",
+        supplierConfirmedAt: null,
+      },
+      data: {
+        confirmedQuantity: confirmed,
+        supplierConfirmedAt: new Date(),
+      },
+    });
+
+    if (updated.count === 0) {
+      throw createError(
+        "Batch supply confirmation has already changed. Please try again",
+        409
+      );
+    }
+
+    return await tx.batch.findUnique({
+      where: { id: batchId },
+      include: {
+        listing: true,
+        zone: true,
+      },
+    });
+  });
+};

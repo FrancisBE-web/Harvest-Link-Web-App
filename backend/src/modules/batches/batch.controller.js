@@ -1,4 +1,4 @@
-import { createBatch, getBatches , getBatchById , getSupplierBatches, updateBatch, pauseBatchReservations, resumeBatchReservations} from "./batch.service.js";
+import { createBatch, getBatches , getBatchById , getSupplierBatches, updateBatch, pauseBatchReservations, resumeBatchReservations, confirmBatchSupply} from "./batch.service.js";
 
 export const createBatchController = async (req, res, next) => {
   try {
@@ -141,6 +141,30 @@ export const resumeBatchController = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Batch reservations resumed successfully",
+      data: batch,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+
+export const confirmBatchSupplyController = async (req, res, next) => {
+  try {
+    const { batchId } = req.params;
+    const supplierId = req.user.id;
+    const { confirmedQuantity } = req.body;
+
+    const batch = await confirmBatchSupply({
+      batchId,
+      supplierId,
+      confirmedQuantity,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Batch supply confirmed successfully",
       data: batch,
     });
   } catch (error) {

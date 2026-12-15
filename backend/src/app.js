@@ -9,6 +9,9 @@ import zoneRouter from "./routes/zone.routes.js";
 import produceRouter from "./routes/produce.routes.js";
 import marketplaceRouter from "./routes/marketplace.routes.js";
 
+import batchRoutes from "./modules/batches/batch.routes";
+import reservationRoutes from "./modules/reservations/reservation.routes.js";
+
 const app = express();
 
 // Security and request middleware
@@ -33,6 +36,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.use("/api/produce", batchRoutes);
+app.use("/api", batchRoutes);
+app.use("/api", reservationRoutes);
 
 export default app;

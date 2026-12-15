@@ -10,7 +10,7 @@ import {
   resetPassword,
   verifyPhone,
   verifyResetOtp,
-} from "../users/user.controllers.js";
+} from "./auth.controller.js";
 import { authenticateToken } from "../../middlewares/auth.middleware.js";
 import { requireRole } from "../../middlewares/role.middleware.js";
 

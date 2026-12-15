@@ -6,9 +6,9 @@ import {
   getMyProduceListings,
   getProduceListings,
   updateProduceListing,
-} from "../../controllers/produce.controllers.js";
-import { authenticateToken } from "../middleware/auth.middleware.js";
-import { requireRole } from "../middleware/role.middleware.js";
+} from "./produce.controllers.js";
+import { authenticateToken } from "../../middlewares/auth.middleware.js";
+import { requireRole } from "../../middlewares/role.middleware.js";
 
 const produceRouter = Router();
 

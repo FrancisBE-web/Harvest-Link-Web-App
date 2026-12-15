@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getZones } from "../controllers/zone.controllers.js";
+import { getZones } from "./zone.controllers.js";
 
 const zoneRouter = Router();
 

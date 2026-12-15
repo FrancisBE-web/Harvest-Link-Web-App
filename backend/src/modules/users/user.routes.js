@@ -3,8 +3,8 @@ import {
   getMyProfile,
   updateMyPassword,
   updateMyProfile,
-} from "../controllers/user.controllers.js";
-import { authenticateToken } from "../middleware/auth.middleware.js";
+} from "./user.controllers.js";
+import { authenticateToken } from "../../middlewares/auth.middleware.js";
 
 const userRouter = Router();
 

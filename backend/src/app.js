@@ -3,13 +3,13 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import { fileURLToPath } from "node:url";
-import authRouter from "./routes/auth.routes.js";
-import userRouter from "./routes/user.routes.js";
-import zoneRouter from "./routes/zone.routes.js";
-import produceRouter from "./routes/produce.routes.js";
-import marketplaceRouter from "./routes/marketplace.routes.js";
+import authRouter from "./modules/auth/auth.routes.js";
+import userRouter from "./modules/users/user.routes.js";
+import zoneRouter from "./modules/zones/zone.routes.js";
+import produceRouter from "./modules/produce/produce.routes.js";
+import marketplaceRouter from "./modules/marketplace/marketplace.routes.js";
 
-import batchRoutes from "./modules/batches/batch.routes";
+import batchRoutes from "./modules/batches/batch.routes.js";
 import reservationRoutes from "./modules/reservations/reservation.routes.js";
 
 const app = express();

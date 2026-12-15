@@ -1,8 +1,8 @@
 import bcrypt from "bcryptjs";
 import Joi from "joi";
 import jwt from "jsonwebtoken";
-import userModel from "../models/user.models.js";
-import prisma from "../config/prisma.js";
+import userModel from "./user.models.js";
+import prisma from "../../config/prisma.js";
 import crypto from "node:crypto";
 
 const OTP_TTL_MINUTES = 10;

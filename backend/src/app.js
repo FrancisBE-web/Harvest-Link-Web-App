@@ -3,6 +3,9 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 
+import batchRoutes from "./modules/batches/batch.routes";
+import reservationRoutes from "./modules/reservations/reservation.routes.js";
+
 const app = express();
 
 // Security and request middleware
@@ -19,6 +22,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.use("/api/produce", batchRoutes);
+app.use("/api", batchRoutes);
+app.use("/api", reservationRoutes);
 
 export default app;

@@ -1,5 +1,13 @@
 import Joi from "joi";
-import prisma from "../../config/prisma.js";
+import {
+  createListingRecord,
+  deactivateListingRecord,
+  findActiveListingById,
+  findActiveListings,
+  findListingForSupplierAction,
+  findSupplierListings,
+  updateListingRecord,
+} from "./produce.service.js";
 
 const produceNames = ["TOMATO", "PEPPER"];
 const produceUnits = ["CRATE", "BAG", "KG"];
@@ -23,29 +31,6 @@ const updateListingSchema = Joi.object({
   .min(1)
   .unknown(false);
 
-const listingSelect = {
-  id: true,
-  supplierId: true,
-  produceName: true,
-  description: true,
-  quantityAvailable: true,
-  allocatedQuantity: true,
-  unit: true,
-  pricePerUnit: true,
-  harvestDate: true,
-  status: true,
-  createdAt: true,
-  updatedAt: true,
-  supplier: {
-    select: {
-      id: true,
-      fullName: true,
-      businessName: true,
-      zone: { select: { id: true, name: true } },
-    },
-  },
-};
-
 function validateListingInput(schema, body, res) {
   const { error, value } = schema.validate(body);
   if (error) {
@@ -62,13 +47,7 @@ export async function createProduceListing(req, res) {
   const value = validateListingInput(createListingSchema, req.body, res);
   if (!value) return;
 
-  const listing = await prisma.produceListing.create({
-    data: {
-      ...value,
-      supplierId: req.user.id,
-    },
-    select: listingSelect,
-  });
+  const listing = await createListingRecord(req.user.id, value);
 
   return res.status(201).json({
     success: true,
@@ -90,15 +69,7 @@ export async function getProduceListings(req, res) {
     });
   }
 
-  const listings = await prisma.produceListing.findMany({
-    where: {
-      status: "ACTIVE",
-      ...(value.produceName ? { produceName: value.produceName } : {}),
-      ...(value.zoneId ? { supplier: { zoneId: value.zoneId } } : {}),
-    },
-    select: listingSelect,
-    orderBy: { createdAt: "desc" },
-  });
+  const listings = await findActiveListings(value);
 
   return res.status(200).json({
     success: true,
@@ -119,15 +90,7 @@ export async function getMyProduceListings(req, res) {
     });
   }
 
-  const listings = await prisma.produceListing.findMany({
-    where: {
-      supplierId: req.user.id,
-      ...(value.produceName ? { produceName: value.produceName } : {}),
-      ...(value.status ? { status: value.status } : {}),
-    },
-    select: listingSelect,
-    orderBy: { createdAt: "desc" },
-  });
+  const listings = await findSupplierListings(req.user.id, value);
 
   return res.status(200).json({
     success: true,
@@ -136,10 +99,7 @@ export async function getMyProduceListings(req, res) {
 }
 
 export async function getProduceListing(req, res) {
-  const listing = await prisma.produceListing.findFirst({
-    where: { id: req.params.listingId, status: "ACTIVE" },
-    select: listingSelect,
-  });
+  const listing = await findActiveListingById(req.params.listingId);
 
   if (!listing) {
     return res.status(404).json({
@@ -158,10 +118,9 @@ export async function updateProduceListing(req, res) {
   const value = validateListingInput(updateListingSchema, req.body, res);
   if (!value) return;
 
-  const existingListing = await prisma.produceListing.findUnique({
-    where: { id: req.params.listingId },
-    select: { id: true, supplierId: true },
-  });
+  const existingListing = await findListingForSupplierAction(
+    req.params.listingId,
+  );
 
   if (!existingListing) {
     return res.status(404).json({
@@ -176,11 +135,7 @@ export async function updateProduceListing(req, res) {
     });
   }
 
-  const listing = await prisma.produceListing.update({
-    where: { id: existingListing.id },
-    data: value,
-    select: listingSelect,
-  });
+  const listing = await updateListingRecord(existingListing.id, value);
 
   return res.status(200).json({
     success: true,
@@ -190,10 +145,9 @@ export async function updateProduceListing(req, res) {
 }
 
 export async function deactivateProduceListing(req, res) {
-  const existingListing = await prisma.produceListing.findUnique({
-    where: { id: req.params.listingId },
-    select: { id: true, supplierId: true, status: true },
-  });
+  const existingListing = await findListingForSupplierAction(
+    req.params.listingId,
+  );
 
   if (!existingListing) {
     return res.status(404).json({
@@ -208,11 +162,7 @@ export async function deactivateProduceListing(req, res) {
     });
   }
 
-  const listing = await prisma.produceListing.update({
-    where: { id: existingListing.id },
-    data: { status: "INACTIVE" },
-    select: listingSelect,
-  });
+  const listing = await deactivateListingRecord(existingListing.id);
 
   return res.status(200).json({
     success: true,

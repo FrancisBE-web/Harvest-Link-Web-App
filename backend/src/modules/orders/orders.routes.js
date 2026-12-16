@@ -1,6 +1,6 @@
 import express from 'express';
 import * as ordersController from './orders.controller.js';
-import * as issuesController from '../coordinator/issues.controller.js';
+import * as issuesController from '../issues/issues.controller.js';
 import { protect } from '../../middlewares/auth.js';
 
 const router = express.Router();

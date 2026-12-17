@@ -1,0 +1,284 @@
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #121212;
+  background: #e7e7e7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.page-shell {
+  width: min(100%, 524px);
+  min-height: min(90vh, 1050px);
+  padding: 36px 20px;
+  background: #f9f8f5;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.screen[hidden] {
+  display: none;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #176128;
+  font-size: clamp(30px, 8vw, 42px);
+  font-weight: 700;
+  letter-spacing: -1.5px;
+}
+
+.brand-mark {
+  width: 76px;
+  height: 48px;
+  margin-bottom: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.role-content {
+  margin-top: clamp(100px, 22vh, 190px);
+}
+
+h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.role-content h1 {
+  margin: 0 0 108px;
+}
+
+.role-options {
+  display: grid;
+  gap: 62px;
+}
+
+.role-option {
+  min-height: 88px;
+  border: 2px solid #e8ba25;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  cursor: pointer;
+  font-size: 27px;
+  font-weight: 700;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.role-option:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgb(23 97 40 / 12%);
+}
+
+.role-option:focus-visible,
+.continue-button:focus-visible,
+.back-button:focus-visible,
+.toggle-password:focus-visible {
+  outline: 3px solid #e8ba25;
+  outline-offset: 3px;
+}
+
+.role-option svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.role-supplier {
+  color: #176128;
+  background: transparent;
+}
+
+.role-buyer {
+  color: #fff;
+  background: #176128;
+  border-color: #176128;
+}
+
+.signup-screen {
+  padding: 4px 2px;
+}
+
+.back-button {
+  align-self: flex-start;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: #176128;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.signup-heading {
+  margin-top: 40px;
+  text-align: center;
+}
+
+.signup-heading h1 {
+  font-size: 32px;
+}
+
+.signup-heading p {
+  margin: 6px 0 0;
+  font-size: 18px;
+}
+
+.signup-heading strong {
+  color: #176128;
+}
+
+.form-intro {
+  margin: 34px 0 28px;
+  font-size: 18px;
+}
+
+#signup-form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.field input,
+.phone-input,
+.password-input {
+  width: 100%;
+  min-height: 60px;
+  border: 2px solid #246434;
+  border-radius: 20px;
+  background: #f9f8f5;
+}
+
+.field > input {
+  padding: 0 16px;
+}
+
+.phone-input,
+.password-input {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.phone-input input,
+.password-input input {
+  min-width: 0;
+  flex: 1;
+  height: 56px;
+  padding: 0 14px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.country-code {
+  padding: 0 12px 0 14px;
+  border-right: 1px solid #b7b7b7;
+  color: #222;
+  font-weight: 600;
+}
+
+.toggle-password {
+  margin-right: 14px;
+  padding: 6px;
+  border: 0;
+  background: none;
+  color: #176128;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.signup-message {
+  min-height: 20px;
+  margin: 0;
+  color: #a12622;
+  font-size: 14px;
+}
+
+.signup-message.success {
+  color: #176128;
+}
+
+.continue-button {
+  min-height: 62px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 18px;
+  background: #f5bb00;
+  color: #fff;
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.continue-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 0;
+  }
+
+  .page-shell {
+    width: 100%;
+    min-height: 100vh;
+    padding: 32px 22px;
+  }
+
+  .role-content h1 {
+    margin-bottom: 82px;
+  }
+
+  .role-options {
+    gap: 42px;
+  }
+
+  .role-option {
+    min-height: 78px;
+    font-size: 24px;
+  }
+}

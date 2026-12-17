@@ -171,3 +171,273 @@ export const createBatch = async ({
     }
   );
 };
+
+
+
+export const getBatches = async ({ zoneId, produceName }) => {
+  const where = {
+    status: {
+      in: ["OPEN", "POOLED"],
+    },
+  };
+
+  if (zoneId) {
+    where.zoneId = zoneId;
+  }
+
+  if (produceName) {
+    where.listing = {
+      produceName,
+    };
+  }
+
+  const batches = await prisma.batch.findMany({
+    where,
+    include: {
+      listing: true,
+      zone: true,
+    },
+    orderBy: {
+      deadline: "asc",
+    },
+  });
+
+  return batches;
+};
+
+
+
+export const getBatchById = async (batchId) => {
+  const batch = await prisma.batch.findUnique({
+    where: {
+      id: batchId,
+    },
+    include: {
+      listing: true,
+      zone: true,
+    },
+  });
+
+  if (!batch) {
+    throw createError("Batch not found", 404);
+  }
+
+  return batch;
+};
+
+
+
+export const getSupplierBatches = async (supplierId) => {
+  const batches = await prisma.batch.findMany({
+    where: {
+      listing: {
+        supplierId,
+      },
+    },
+    include: {
+      listing: true,
+      zone: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  return batches;
+};
+
+
+
+export const updateBatch = async (batchId, supplierId, updates) => {
+  const allowedFields = [
+    "zoneId",
+    "pricePerUnit",
+    "deadline",
+    "pickupDate",
+  ];
+
+  const suppliedFields = Object.keys(updates);
+
+  if (
+    suppliedFields.length === 0 ||
+    suppliedFields.some((field) => !allowedFields.includes(field))
+  ) {
+    throw createError("Invalid or empty batch update fields", 400);
+  }
+
+  return await prisma.$transaction(async (tx) => {
+    const batch = await tx.batch.findUnique({
+      where: { id: batchId },
+      include: {
+        listing: true,
+      },
+    });
+
+    if (!batch) {
+      throw createError("Batch not found", 404);
+    }
+
+    if (batch.listing.supplierId !== supplierId) {
+      throw createError("You are not authorized to update this batch", 403);
+    }
+
+    if (batch.status !== "OPEN") {
+      throw createError("Only open batches can be updated", 400);
+    }
+
+    if (batch.reservedQuantity.gt(0)) {
+      throw createError(
+        "This batch cannot be updated because buyers have already made reservations",
+        400
+      );
+    }
+
+    const data = {};
+
+    if (updates.zoneId !== undefined) {
+      const zone = await tx.zone.findUnique({
+        where: { id: updates.zoneId },
+      });
+
+      if (!zone || !zone.isActive) {
+        throw createError("Delivery zone not found or inactive", 404);
+      }
+
+      data.zoneId = updates.zoneId;
+    }
+
+    if (updates.pricePerUnit !== undefined) {
+      const price = Number(updates.pricePerUnit);
+
+      if (!Number.isFinite(price) || price <= 0) {
+        throw createError("Price per unit must be greater than zero", 400);
+      }
+
+      data.pricePerUnit = new Prisma.Decimal(price);
+    }
+
+    const deadline =
+      updates.deadline !== undefined
+        ? new Date(updates.deadline)
+        : batch.deadline;
+
+    const pickupDate =
+      updates.pickupDate !== undefined
+        ? new Date(updates.pickupDate)
+        : batch.pickupDate;
+
+    if (
+      (updates.deadline !== undefined &&
+        Number.isNaN(deadline.getTime())) ||
+      (updates.pickupDate !== undefined &&
+        Number.isNaN(pickupDate.getTime()))
+    ) {
+      throw createError("Invalid deadline or pickup date", 400);
+    }
+
+    if (updates.deadline !== undefined && deadline <= new Date()) {
+      throw createError("Batch deadline must be in the future", 400);
+    }
+
+    if (pickupDate <= new Date(deadline.getTime() + 24 * 60 * 60 * 1000)) {
+      throw createError(
+        "Pickup date must be at least 24 hours after the deadline",
+        400
+      );
+    }
+
+    if (updates.deadline !== undefined) {
+      data.deadline = deadline;
+    }
+
+    if (updates.pickupDate !== undefined) {
+      data.pickupDate = pickupDate;
+    }
+
+    return await tx.batch.update({
+      where: { id: batchId },
+      data,
+      include: {
+        listing: true,
+        zone: true,
+      },
+    });
+  });
+};
+
+
+export const pauseBatchReservations = async (batchId, supplierId) => {
+  const batch = await prisma.batch.findUnique({
+    where: { id: batchId },
+    include: {
+      listing: true,
+    },
+  });
+
+  if (!batch) {
+    throw createError("Batch not found", 404);
+  }
+
+  if (batch.listing.supplierId !== supplierId) {
+    throw createError(
+      "You are not authorized to manage this batch",
+      403
+    );
+  }
+
+  if (!["OPEN", "POOLED"].includes(batch.status)) {
+    throw createError(
+      "Reservations cannot be paused for this batch",
+      400
+    );
+  }
+
+  if (batch.reservationsPaused) {
+    throw createError("Reservations are already paused", 400);
+  }
+
+  return await prisma.batch.update({
+    where: { id: batchId },
+    data: {
+      reservationsPaused: true,
+    },
+  });
+};
+
+export const resumeBatchReservations = async (batchId, supplierId) => {
+  const batch = await prisma.batch.findUnique({
+    where: { id: batchId },
+    include: {
+      listing: true,
+    },
+  });
+
+  if (!batch) {
+    throw createError("Batch not found", 404);
+  }
+
+  if (batch.listing.supplierId !== supplierId) {
+    throw createError(
+      "You are not authorized to manage this batch",
+      403
+    );
+  }
+
+  if (!["OPEN", "POOLED"].includes(batch.status)) {
+    throw createError(
+      "Reservations cannot be resumed for this batch",
+      400
+    );
+  }
+
+  if (!batch.reservationsPaused) {
+    throw createError("Reservations are not paused", 400);
+  }
+
+  return await prisma.batch.update({
+    where: { id: batchId },
+    data: {
+      reservationsPaused: false,
+    },
+  });
+};

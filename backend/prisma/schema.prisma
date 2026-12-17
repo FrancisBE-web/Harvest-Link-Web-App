@@ -1,9 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,10 +8,6 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-
-// ======================================
-// ENUMS
-// ======================================
 
 enum UserRole {
   BUYER
@@ -75,11 +68,6 @@ enum OtpPurpose {
   PHONE_VERIFICATION
   PASSWORD_RESET
 }
-
-// ======================================
-// USER
-// ======================================
-
 model User {
   id              String    @id @default(uuid())
   fullName        String
@@ -90,279 +78,240 @@ model User {
   isActive        Boolean   @default(true)
   phoneVerifiedAt DateTime?
 
-  zoneId          String?
-  zone            Zone?     @relation(fields: [zoneId], references: [id])
+  zoneId String?
+  zone   Zone?   @relation(fields: [zoneId], references: [id])
 
-  listings        ProduceListing[] @relation("SupplierListings")
-  reservations    BatchOrder[]     @relation("BuyerReservations")
+  listings     ProduceListing[] @relation("SupplierListings")
+  reservations BatchOrder[]     @relation("BuyerReservations")
 
-  statusEvents    StatusEvent[]    @relation("StatusChangedBy")
-  reservationStatusEvents ReservationStatusEvent[] @relation("ReservationStatusChangedBy")
+  statusEvents              StatusEvent[]              @relation("StatusChangedBy")
+  reservationStatusEvents   ReservationStatusEvent[]   @relation("ReservationStatusChangedBy")
 
-  reportedIssues  DeliveryIssue[]  @relation("IssueReportedBy")
-  resolvedIssues  DeliveryIssue[]  @relation("IssueResolvedBy")
+  reportedIssues DeliveryIssue[] @relation("IssueReportedBy")
+  resolvedIssues DeliveryIssue[] @relation("IssueResolvedBy")
 
-  otpCodes        OtpCode[]
+  otpCodes OtpCode[]
 
-  coordinatorInvitesSent CoordinatorInvite[] @relation("CoordinatorInvitesSent")
+  coordinatorInvitesSent    CoordinatorInvite[] @relation("CoordinatorInvitesSent")
   acceptedCoordinatorInvite CoordinatorInvite? @relation("CoordinatorInviteAccepted")
 
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([role])
 }
 
-// ======================================
-// DELIVERY ZONE
-// ======================================
-
 model Zone {
-  id          String   @id @default(uuid())
-  name        String   @unique
+  id          String  @id @default(uuid())
+  name        String  @unique
   description String?
-  isActive    Boolean  @default(true)
+  isActive    Boolean @default(true)
 
-  users       User[]
-  batches     Batch[]
+  users   User[]
+  batches Batch[]
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
-// ======================================
-// PRODUCE LISTING
-// ======================================
-
 model ProduceListing {
-  id                String        @id @default(uuid())
+  id String @id @default(uuid())
 
-  supplierId        String
-  supplier          User          @relation("SupplierListings", fields: [supplierId], references: [id])
+  supplierId String
+  supplier   User   @relation("SupplierListings", fields: [supplierId], references: [id])
 
-  produceName       ProduceName
-  description       String?
+  produceName ProduceName
+  description String?
 
-  quantityAvailable Decimal       @db.Decimal(12, 2)
-  allocatedQuantity Decimal       @default(0) @db.Decimal(12, 2)
+  quantityAvailable Decimal @db.Decimal(12, 2)
+  allocatedQuantity Decimal @default(0) @db.Decimal(12, 2)
 
-  unit              ProduceUnit
-  pricePerUnit      Decimal       @db.Decimal(12, 2)
+  unit         ProduceUnit
+  pricePerUnit Decimal     @db.Decimal(12, 2)
 
-  harvestDate       DateTime?
-  status            ListingStatus @default(ACTIVE)
+  harvestDate DateTime?
+  status      ListingStatus @default(ACTIVE)
 
-  batches           Batch[]
+  batches Batch[]
 
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([supplierId])
   @@index([produceName, status])
 }
 
-// ======================================
-// BATCH
-// ======================================
-
 model Batch {
-  id                  String      @id @default(uuid())
+  id String @id @default(uuid())
 
-  listingId           String
-  listing             ProduceListing @relation(fields: [listingId], references: [id])
+  listingId String
+  listing   ProduceListing @relation(fields: [listingId], references: [id])
 
-  zoneId              String
-  zone                Zone        @relation(fields: [zoneId], references: [id])
+  zoneId String
+  zone   Zone @relation(fields: [zoneId], references: [id])
 
-  targetQuantity      Decimal     @db.Decimal(12, 2)
-  reservedQuantity    Decimal     @default(0) @db.Decimal(12, 2)
+  targetQuantity   Decimal @db.Decimal(12, 2)
+  reservedQuantity Decimal @default(0) @db.Decimal(12, 2)
 
-  minimumPercentage   Int         @default(80)
+  minimumPercentage Int @default(80)
 
-  pricePerUnit        Decimal     @db.Decimal(12, 2)
-  reservationsPaused  Boolean     @default(false)
+  pricePerUnit       Decimal @db.Decimal(12, 2)
+  reservationsPaused Boolean @default(false)
 
-  deadline            DateTime
-  pickupDate          DateTime
+  deadline   DateTime
+  pickupDate DateTime
 
   supplierConfirmedAt DateTime?
-  confirmedQuantity   Decimal?    @db.Decimal(12, 2)
+  confirmedQuantity   Decimal? @db.Decimal(12, 2)
 
-  status              BatchStatus @default(OPEN)
-  reservations        BatchOrder[]
-  statusEvents        StatusEvent[]
+  status       BatchStatus @default(OPEN)
+  reservations BatchOrder[]
+  statusEvents StatusEvent[]
 
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([listingId])
   @@index([zoneId, status])
   @@index([deadline])
 }
 
-// ======================================
-// BUYER RESERVATION
-// ======================================
-
 model BatchOrder {
-  id          String            @id @default(uuid())
+  id String @id @default(uuid())
 
-  batchId     String
-  batch       Batch             @relation(fields: [batchId], references: [id])
+  batchId String
+  batch   Batch @relation(fields: [batchId], references: [id])
 
-  buyerId     String
-  buyer       User              @relation("BuyerReservations", fields: [buyerId], references: [id])
+  buyerId String
+  buyer   User @relation("BuyerReservations", fields: [buyerId], references: [id])
 
-  quantity    Decimal           @db.Decimal(12, 2)
+  quantity Decimal @db.Decimal(12, 2)
 
   unitPriceAtReservation Decimal @db.Decimal(12, 2)
-  totalPrice  Decimal            @db.Decimal(12, 2)
+  totalPrice             Decimal @db.Decimal(12, 2)
 
-  status      ReservationStatus @default(RESERVED)
+  status ReservationStatus @default(RESERVED)
 
   deliveredAt DateTime?
 
-  // The replacement reservation points to the original reservation.
-  replacedReservationId String? @unique
-  replacedReservation   BatchOrder? @relation("ReservationRollover",fields: [replacedReservationId],references: [id])
-
+  replacedReservationId String?     @unique
+  replacedReservation   BatchOrder? @relation("ReservationRollover", fields: [replacedReservationId], references: [id])
   replacementReservation BatchOrder? @relation("ReservationRollover")
 
   issues      DeliveryIssue[]
   statusEvents ReservationStatusEvent[]
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([batchId])
   @@index([buyerId, status])
 }
 
-// ======================================
-// BATCH STATUS HISTORY
-// ======================================
-
 model StatusEvent {
-  id             String      @id @default(uuid())
+  id String @id @default(uuid())
 
-  batchId        String
-  batch          Batch       @relation(fields: [batchId], references: [id])
+  batchId String
+  batch   Batch @relation(fields: [batchId], references: [id])
 
   previousStatus BatchStatus?
   newStatus      BatchStatus
 
-  note           String?
+  note String?
 
-  changedById    String
-  changedBy      User        @relation("StatusChangedBy", fields: [changedById], references: [id])
+  changedById String
+  changedBy   User @relation("StatusChangedBy", fields: [changedById], references: [id])
 
-  createdAt      DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([batchId, createdAt])
 }
 
-// ======================================
-// RESERVATION STATUS HISTORY
-// ======================================
-
 model ReservationStatusEvent {
-  id             String            @id @default(uuid())
+  id String @id @default(uuid())
 
-  batchOrderId   String
-  batchOrder     BatchOrder        @relation(fields: [batchOrderId], references: [id])
+  batchOrderId String
+  batchOrder   BatchOrder @relation(fields: [batchOrderId], references: [id])
 
   previousStatus ReservationStatus?
   newStatus      ReservationStatus
 
-  note           String?
+  note String?
 
-  // Nullable because some changes may be system-generated.
-  changedById    String?
-  changedBy  User?  @relation("ReservationStatusChangedBy",fields: [changedById], references: [id] )
+  changedById String?
+  changedBy   User? @relation("ReservationStatusChangedBy", fields: [changedById], references: [id])
 
-  createdAt      DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([batchOrderId, createdAt])
 }
 
-// ======================================
-// DELIVERY ISSUE
-// ======================================
-
 model DeliveryIssue {
-  id             String      @id @default(uuid())
+  id String @id @default(uuid())
 
-  batchOrderId   String
-  batchOrder     BatchOrder  @relation(fields: [batchOrderId], references: [id])
+  batchOrderId String
+  batchOrder   BatchOrder @relation(fields: [batchOrderId], references: [id])
 
-  buyerId        String
-  buyer          User        @relation("IssueReportedBy", fields: [buyerId], references: [id])
+  buyerId String
+  buyer   User @relation("IssueReportedBy", fields: [buyerId], references: [id])
 
-  category       IssueCategory
-  affectedQuantity Decimal   @db.Decimal(12, 2)
+  category         IssueCategory
+  affectedQuantity Decimal       @db.Decimal(12, 2)
 
-  description    String?
-  imageUrl       String
+  description String?
+  imageUrl    String
 
-  status         IssueStatus @default(OPEN)
+  status IssueStatus @default(OPEN)
 
   resolutionNote String?
 
-  resolvedById   String?
-  resolvedBy     User?       @relation("IssueResolvedBy", fields: [resolvedById], references: [id])
+  resolvedById String?
+  resolvedBy   User? @relation("IssueResolvedBy", fields: [resolvedById], references: [id])
 
-  resolvedAt     DateTime?
+  resolvedAt DateTime?
 
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([status])
   @@index([batchOrderId])
 }
 
-// ======================================
-// OTP CODE
-// ======================================
-
 model OtpCode {
-  id          String     @id @default(uuid())
+  id String @id @default(uuid())
 
-  userId      String
-  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  codeHash    String
-  purpose     OtpPurpose
+  codeHash   String
+  purpose    OtpPurpose
 
-  expiresAt   DateTime
-  consumedAt  DateTime?
-  attempts    Int        @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int @default(0)
 
-  createdAt   DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([userId, purpose])
   @@index([expiresAt])
 }
 
-// ======================================
-// COORDINATOR INVITATION
-// ======================================
-
 model CoordinatorInvite {
-  id            String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  phoneNumber   String
-  tokenHash     String   @unique
+  phoneNumber String
+  tokenHash   String @unique
 
-  invitedById   String
-  invitedBy     User     @relation("CoordinatorInvitesSent",fields: [invitedById], references: [id])
+  invitedById String
+  invitedBy   User @relation("CoordinatorInvitesSent", fields: [invitedById], references: [id])
 
   acceptedUserId String? @unique
-  acceptedUser   User?   @relation("CoordinatorInviteAccepted",fields: [acceptedUserId],references: [id])
+  acceptedUser   User? @relation("CoordinatorInviteAccepted", fields: [acceptedUserId], references: [id])
 
-  expiresAt     DateTime
-  acceptedAt    DateTime?
+  expiresAt  DateTime
+  acceptedAt DateTime?
 
-  createdAt     DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([phoneNumber])
   @@index([expiresAt])

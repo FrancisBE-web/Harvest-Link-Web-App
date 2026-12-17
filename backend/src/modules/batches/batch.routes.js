@@ -1,7 +1,6 @@
 import express from "express";
 import { createBatchController, getBatchByIdController, getBatchesController, getSupplierBatchesController, pauseBatchController, resumeBatchController, updateBatchController } from "./batch.controller.js";
-import { authenticationToken } from "../../middlewares/auth.middleware.js";
-import { requireRole } from "../../middlewares/role.middleware.js";
+import { protect as authenticationToken, authorize as requireRole } from "../../middlewares/auth.js";
 
 const router = express.Router();
 

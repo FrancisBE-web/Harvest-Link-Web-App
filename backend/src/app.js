@@ -39,4 +39,28 @@ app.use("/api/marketplace", marketplaceRouter);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/coordinator', coordinatorRoutes);
 
-// Batch + Reservation (from dev) - keep
+// Batch + Reservation (from dev) - keep on /api, NOT on /api/produce
+// otherwise it would clash with produceRouter above
+app.use("/api", batchRoutes);
+app.use("/api", reservationRoutes);
+
+// Test route
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "HarvestLink API is running",
+  });
+});
+
+// 404 - must be AFTER all routes
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: 'Route not found' });
+});
+
+// Global error handler - must be LAST
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ success: false, message: 'Internal server error' });
+});
+
+export default app;

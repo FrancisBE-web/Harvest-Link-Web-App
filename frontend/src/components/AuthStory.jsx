@@ -20,8 +20,8 @@ export function AuthStory({ go }) {
           ordered together.
         </h1>
         <p>
-          Reserve produce together with other buyers. Batches ship once they’re 80% full,
-          and you pay on delivery.
+          Reserve produce together with other buyers and food businesses in your area. Batches ship
+          once they’re 80% full.
         </p>
       </div>
     </aside>

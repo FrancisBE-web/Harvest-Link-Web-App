@@ -19,10 +19,17 @@ export function ProduceImage({ kind = "roma-tomatoes", className = "" }) {
 
   return (
     <img
-      className={`produce-image ${className}`}
+      className={`produce-image ${image.status === "replace" ? "produce-image-placeholder" : ""} ${className}`}
       src={image.src}
-      alt={image.label}
+      alt={
+        image.status === "replace"
+          ? `Photo placeholder for ${image.label}; replace ${image.src.split("/").at(-1)} with a genuine produce photograph.`
+          : image.label
+      }
       loading="lazy"
+      title={
+        image.status === "replace" ? `Replace ${image.src.split("/").at(-1)}` : undefined
+      }
       data-image-source={image.source}
       data-image-status={image.status}
       onError={() => setFailed(true)}

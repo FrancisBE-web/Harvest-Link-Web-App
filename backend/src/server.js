@@ -1,6 +1,6 @@
 import "dotenv/config";
 import app from "./app.js";
-import { checkDeadlines } from "./jobs/batchDeadline.job.js";
+import { checkDeadlines } from "./modules/jobs/batchDeadline.job.js";
 
 const PORT = process.env.PORT || 5000;
 

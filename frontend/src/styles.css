@@ -5062,9 +5062,9 @@ td small {
     font-size: 13px;
   }
 
-  .auth-form-wrap .auth-split span {
+  /* .auth-form-wrap .auth-split span {
     display: none;
-  }
+  } */
 
   .account-create-card .account-back {
     margin-bottom: 18px;

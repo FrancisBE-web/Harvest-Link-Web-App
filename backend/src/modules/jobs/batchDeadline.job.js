@@ -1,4 +1,4 @@
-import prisma from '../config/prisma.js';
+import prisma from '../../config/prisma.js';
 
 export async function checkDeadlines() {
   const now = new Date();

@@ -1,26 +1,26 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Lexend:wght@400;500;600;700;800&display=swap");
 
 /* ==============================
    Foundations and design tokens
 ================================= */
 
 :root {
-  font-family: "DM Sans", Arial, sans-serif;
-  color: #1e2922;
-  background: #f5f6f0;
+  font-family: "Figtree", Arial, sans-serif;
+  color: #14201a;
+  background: #f6f7f3;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --green: #174c39;
-  --green-2: #245c45;
-  --green-soft: #e6efe8;
-  --cream: #f6f7f1;
+  --green: #1e4632;
+  --green-2: #2c5e46;
+  --green-soft: #e8ede6;
+  --cream: #f6f7f3;
   --paper: #fff;
   --line: #e3e8e0;
   --muted: #778078;
-  --red: #e95643;
+  --red: #f04f2e;
   --red-soft: #fff0ee;
-  --orange: #f9aa4b;
+  --orange: #f4a23b;
   --radius: 20px;
   --shadow: 0 12px 40px rgba(26, 59, 42, 0.08);
 }
@@ -107,7 +107,7 @@ p {
 h1,
 h2,
 h3 {
-  font-family: Manrope, "DM Sans", sans-serif;
+  font-family: "Lexend", "Figtree", sans-serif;
   letter-spacing: -0.035em;
 }
 h1 {
@@ -437,7 +437,7 @@ p {
   background: transparent;
   padding: 0;
   color: var(--green);
-  font-family: Manrope, sans-serif;
+  font-family: "Lexend", sans-serif;
   font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.055em;
@@ -1024,6 +1024,12 @@ p {
 .produce-image-fallback small {
   font-size: 7px;
 }
+
+.produce-image-placeholder {
+  border: 1px dashed #9baa9b;
+  background: #f6f7f3;
+  object-fit: contain;
+}
 .batch-card-top > div:nth-child(2) {
   min-width: 0;
   flex: 1;
@@ -1227,7 +1233,7 @@ p {
   margin-top: 22px;
 }
 .detail-total strong {
-  font-family: Manrope, sans-serif;
+  font-family: "Lexend", sans-serif;
   font-size: 34px;
 }
 .detail-total > span {
@@ -1438,7 +1444,7 @@ p {
 }
 .stepper button:last-child {
   background: var(--green);
-  color: white;
+  /* color: white; */
 }
 .stepper strong {
   min-width: 16px;
@@ -1984,7 +1990,7 @@ p {
 }
 .stat-card strong {
   font:
-    800 25px Manrope,
+    800 25px Lexend,
     sans-serif;
   color: #24352a;
 }
@@ -2092,7 +2098,7 @@ td small {
 }
 .dispatch-head > strong {
   font:
-    800 29px Manrope,
+    800 29px Lexend,
     sans-serif;
 }
 .dispatch-head > strong small {
@@ -2187,7 +2193,7 @@ td small {
 }
 .supplier-count strong {
   font:
-    800 38px Manrope,
+    800 38px Lexend,
     sans-serif;
 }
 .supplier-count span {
@@ -2359,7 +2365,7 @@ td small {
 /* Mobile layout adjustments */
 @media (max-width: 680px) {
   body {
-    background: #f5f6f0;
+    background: #f6f7f3;
   }
   .site-header {
     display: none;
@@ -2921,7 +2927,7 @@ td small {
 }
 
 .auth-brand-panel .brand-accent {
-  color: #f9aa4b;
+  color: #f4a23b;
 }
 
 .auth-visual {
@@ -3218,7 +3224,7 @@ td small {
 .mobile-auth-wordmark {
   display: none;
   margin-bottom: 30px;
-  font-family: Manrope, sans-serif;
+  font-family: "Lexend", sans-serif;
   font-size: 18px;
   font-weight: 800;
 }
@@ -3421,7 +3427,7 @@ td small {
 .auth-success-brand {
   margin-bottom: 25px;
   color: #1e2922;
-  font-family: Manrope, sans-serif;
+  font-family: "Lexend", sans-serif;
   font-size: 18px;
   font-weight: 800;
 }
@@ -3437,7 +3443,7 @@ td small {
   place-items: center;
   margin: 0 0 18px;
   border-radius: 50%;
-  background: #f9aa4b;
+  background: #f4a23b;
   color: #1e2922;
 }
 
@@ -4013,7 +4019,7 @@ td small {
   overflow-y: auto;
   padding: 14px 24px max(18px, env(safe-area-inset-bottom));
   border-radius: 22px 22px 0 0;
-  background: #f6f7f1;
+  background: #f6f7f3;
   box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.14);
 }
 
@@ -4153,7 +4159,7 @@ td small {
   display: grid;
   gap: 7px;
   padding: 10px 0 0;
-  background: #f6f7f1;
+  background: #f6f7f3;
 }
 
 .reserve-submit-area .button {
@@ -4526,5 +4532,604 @@ td small {
   .dashboard-content {
     padding-left: 12px;
     padding-right: 12px;
+  }
+}
+
+/* ==============================
+   Figma-aligned marketplace and authentication details
+================================= */
+
+.market-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 20px;
+}
+
+.market-place-header {
+  display: none;
+}
+
+.market-toolbar {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  margin: 0 0 12px;
+}
+
+.market-toolbar h1 {
+  font-size: 25px;
+}
+
+.market-filters {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  justify-content: flex-end;
+  margin: 0 0 12px;
+}
+
+.market-filters .day-filter-row {
+  display: none;
+}
+
+.market-results-layout {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.market-page > .empty-state {
+  grid-column: 1 / -1;
+}
+
+.market-page > .location-note {
+  display: none;
+}
+
+.market-produce-image {
+  display: none;
+}
+
+.mobile-crop-label {
+  display: none;
+}
+
+.batch-card .card-price small {
+  display: none;
+}
+
+.batch-card-description {
+  min-width: 0;
+  flex: 1;
+}
+
+.batch-card-supplier {
+  display: none;
+}
+
+.batch-progress-segments {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  overflow: visible;
+}
+
+.batch-progress-segments > i:not(.batch-progress-marker) {
+  min-width: 0;
+  height: 8px;
+  flex: 1;
+  border-radius: 3px;
+  background: #e5eae3;
+}
+
+.batch-progress-segments > i.filled:not(.batch-progress-marker) {
+  background: #f04f2e;
+}
+
+.batch-progress-marker {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 14px;
+  background: #27352b;
+  transform: translateX(-1px);
+}
+
+.batch-card-progress-copy {
+  display: block;
+}
+
+.mobile-progress-copy,
+.mobile-close-copy {
+  display: none;
+}
+
+.desktop-progress-copy,
+.desktop-close-copy {
+  display: inline-flex;
+}
+
+.desktop-batch-panel {
+  padding: 20px;
+  border-radius: 18px;
+  background: #1e4632;
+}
+
+.desktop-batch-heading h2 {
+  margin: 0 0 3px;
+  font-family: "Lexend", sans-serif;
+  font-size: 18px;
+}
+
+.desktop-batch-heading p {
+  color: #c5d6c8;
+}
+
+.desktop-batch-panel .crate-grid {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 17px;
+}
+
+.desktop-batch-panel .crate-grid i {
+  height: 20px;
+  aspect-ratio: auto;
+  border: 1px dashed rgba(197, 214, 200, 0.48);
+  border-radius: 5px;
+  background: transparent;
+}
+
+.desktop-batch-panel .crate-grid i.filled {
+  border: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    #8a482e 0 5px,
+    #5d3525 5px 7px,
+    #8a482e 7px 12px,
+    #5d3525 12px 14px,
+    #8a482e 14px 20px
+  );
+}
+
+.desktop-batch-panel .crate-grid i.yours {
+  border: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    #f04f2e 0 5px,
+    #a93621 5px 7px,
+    #f04f2e 7px 12px,
+    #a93621 12px 14px,
+    #f04f2e 14px 20px
+  );
+}
+
+.desktop-batch-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  color: #f6f7f3;
+  font-size: 11px;
+}
+
+.desktop-batch-caption strong {
+  color: #f4a23b;
+}
+
+.desktop-quantity {
+  min-height: 55px;
+  justify-content: flex-start;
+  margin-top: 18px;
+  padding: 7px 10px;
+  border-radius: 13px;
+  background: #2c5e46;
+}
+
+.desktop-quantity .stepper button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.desktop-quantity .stepper button:first-child {
+  border: 1px solid rgba(197, 214, 200, 0.45);
+  background: transparent;
+  color: #fff;
+}
+
+.desktop-quantity .stepper button:last-child {
+  background: #f6f7f3;
+}
+
+.desktop-quantity .stepper strong {
+  min-width: 30px;
+  color: #fff;
+  font-size: 18px;
+  text-align: center;
+}
+
+.desktop-quantity-summary {
+  color: #c5d6c8;
+  font-size: 10px;
+}
+
+.desktop-batch-panel > .button {
+  min-height: 44px;
+  margin-top: 15px;
+  border-radius: 12px;
+  background: #f4a23b;
+  color: #14201a;
+}
+
+.desktop-no-charge {
+  text-align: left;
+  line-height: 1.45;
+}
+
+@media (max-width: 680px) {
+  .market-page {
+    display: block;
+    max-width: 430px;
+    margin-right: 5px;
+    margin-left: 5px;
+  }
+
+  .market-place-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 14px;
+  }
+
+  .market-location-select {
+    width: auto;
+    flex: 1;
+  }
+
+  .market-location-select .field-label {
+    margin: 0;
+    color: #4e5e52;
+    font-size: 13px;
+  }
+
+  .market-location-select select {
+    min-height: 28px;
+    padding: 0 22px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #14201a;
+    font-family: "Lexend", sans-serif;
+    font-size: 24px;
+    font-weight: 500;
+  }
+
+  .market-calendar-button {
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 16px;
+    background: #1e4632;
+    color: #f6f7f3;
+  }
+
+  .market-toolbar {
+    display: none;
+  }
+
+  .market-filters {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 0 12px;
+  }
+
+  .market-filters .day-filter-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .market-filters .day-filter-row .filter-pill {
+    min-width: 0;
+    min-height: 73px;
+    flex: 1;
+    align-items: center;
+    padding: 7px 3px;
+    border-radius: 16px;
+    background: #fff;
+    color: #4e5e52;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .market-filters .day-filter-row .filter-pill.selected {
+    background: #1e4632;
+    color: #fff;
+  }
+
+  .market-filters .day-filter-row .filter-pill small {
+    margin-top: 3px;
+    font-size: 9px;
+  }
+
+  .market-filters .filter-row:not(.day-filter-row) {
+    gap: 7px;
+  }
+
+  .market-filters .filter-row:not(.day-filter-row) .filter-pill {
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+
+  .market-filters .desktop-crop-label {
+    display: none;
+  }
+
+  .market-filters .mobile-crop-label {
+    display: inline;
+  }
+
+  .batch-card .card-price small {
+    display: block;
+  }
+
+  .market-results-layout .batch-grid {
+    gap: 10px;
+  }
+
+  .batch-card {
+    border: 0;
+    border-radius: 20px;
+    background: #fff;
+  }
+
+  .batch-card.selected {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .batch-card-main {
+    padding: 14px 16px 13px;
+  }
+
+  .batch-card-top {
+    gap: 9px;
+  }
+
+  .market-produce-image {
+    width: 40px;
+    height: 40px;
+    display: block;
+    border-radius: 12px;
+  }
+
+  .batch-card-description {
+    align-self: center;
+  }
+
+  .batch-card h3 {
+    margin: 0;
+    font-family: "Lexend", sans-serif;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+  .batch-card-top .batch-card-supplier {
+    display: block;
+    margin: 2px 0 0;
+    color: #4e5e52;
+    font-size: 10px;
+  }
+
+  .card-price {
+    align-self: flex-start;
+    padding-top: 1px;
+    color: #14201a;
+    font-size: 12px;
+  }
+
+  .card-price small {
+    display: block;
+    margin-top: 1px;
+    font-size: 9px;
+  }
+
+  .batch-progress-segments {
+    gap: 2px;
+    margin-top: 11px;
+  }
+
+  .batch-progress-segments > i:not(.batch-progress-marker) {
+    height: 14px;
+    border-radius: 4px;
+  }
+
+  .batch-progress-marker {
+    top: -3px;
+    height: 20px;
+  }
+
+  .batch-card-bottom {
+    align-items: center;
+    margin-top: 8px;
+    color: #34453a;
+    font-size: 10px;
+  }
+
+  .mobile-progress-copy {
+    display: inline;
+  }
+
+  .mobile-close-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #4e5e52;
+  }
+
+  .desktop-progress-copy,
+  .desktop-close-copy {
+    display: none;
+  }
+
+  .auth-brand-panel {
+    position: relative;
+    min-height: 388px;
+    max-height: 430px;
+    padding: 24px;
+    overflow: hidden;
+  }
+
+  .auth-brand-panel::after {
+    position: absolute;
+    top: 254px;
+    left: 24px;
+    width: 161px;
+    height: 161px;
+    border-radius: 50%;
+    background: #2c5e46;
+    content: "";
+  }
+
+  .auth-brand-panel .auth-pitch {
+    position: absolute;
+    top: 92px;
+    right: 24px;
+    left: 24px;
+    width: auto;
+    margin: 0;
+  }
+
+  .auth-brand-panel .auth-pitch h1 {
+    max-width: 290px;
+    margin-bottom: 18px;
+    font-family: "Lexend", sans-serif;
+    font-size: 30px;
+    line-height: 1.16;
+  }
+
+  .auth-brand-panel .auth-pitch p {
+    max-width: 342px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .auth-form-panel {
+    min-height: 0;
+    margin-top: 0;
+    padding: 26px 24px max(24px, env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+  }
+
+  .auth-form-wrap .form-heading h2 {
+    margin-bottom: 15px;
+    font-family: "Lexend", sans-serif;
+    font-size: 21px;
+  }
+
+  .auth-form-wrap .field-label,
+  .otp-fieldset legend {
+    font-size: 13px;
+  }
+
+  .auth-form-wrap .field input,
+  .auth-form-wrap .field select,
+  .auth-form-wrap .phone-field {
+    min-height: 52px;
+    border-radius: 14px;
+    font-size: 15px;
+  }
+
+  .auth-form-wrap .button {
+    min-height: 56px;
+    border-radius: 18px;
+    font-size: 15px;
+  }
+
+  .auth-form-wrap .auth-switch {
+    margin-top: 13px;
+    text-align: center;
+    font-size: 13px;
+  }
+
+  .auth-form-wrap .auth-split {
+    margin: 0;
+    text-align: center;
+    font-size: 13px;
+  }
+
+  /* .auth-form-wrap .auth-split span {
+    display: none;
+  } */
+
+  .account-create-card .account-back {
+    margin-bottom: 18px;
+  }
+
+  .account-create-card .auth-progress {
+    display: none;
+  }
+
+  .account-create-card .auth-flow-footer {
+    display: none;
+  }
+
+  .account-create-card h1 {
+    margin: 0 0 4px;
+    font-family: "Lexend", sans-serif;
+    font-size: 25px;
+  }
+
+  .account-create-card > p {
+    margin-bottom: 16px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .account-create-card .stack-form {
+    gap: 14px;
+  }
+
+  .account-create-card .role-choice button {
+    min-height: 97px;
+    padding: 13px 16px;
+    border-radius: 16px;
+  }
+
+  .account-create-card .role-choice button span {
+    font-size: 17px;
+  }
+
+  .account-create-card .role-choice button small {
+    font-size: 12px;
+  }
+
+  .account-create-card .field-label {
+    font-size: 13px;
+  }
+
+  .account-create-card .field input,
+  .account-create-card .field select,
+  .account-create-card .phone-field {
+    min-height: 50px;
+    font-size: 15px;
+  }
+
+  .account-create-card .button {
+    min-height: 56px;
+    margin-top: auto;
+    border-radius: 18px;
+    font-size: 15px;
+  }
+
+  .account-create-card .privacy-note {
+    margin-top: 18px;
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: center;
   }
 }

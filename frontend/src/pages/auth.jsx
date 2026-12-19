@@ -301,7 +301,8 @@ export function CreateAccount({ go }) {
             </button>
           </p>
           <p className="privacy-note">
-            We only use your details to set up and support your HarvestLink account.
+            We only keep your name, phone and zone, under the Nigeria Data Protection Act
+            2023.
           </p>
         </div>
       </section>

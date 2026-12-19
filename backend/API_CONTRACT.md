@@ -1,185 +1,241 @@
-HARVESTLINK API CONTRACT
+Orders, Coordinator (dashboard / batches / issues), Batch Deadline Job
+Right now only GET /api/health is live because the other modules are still in PRs / not merged to dev yet. My modules are code-complete — they become testable as soon as my PR is merged + DATABASE_URL is real.
 
-Project: HarvestLink
-Version: 1.0
-Status: Team API Reference
-Backend: Node.js, Express.js, PostgreSQL, Prisma
-Base path: "/api"
+1. Base format for ALL endpoints
+Base URL: http://localhost:5000/api (prod: our deployed URL)
 
-1. Project Overview
+Success envelope:
+{
+  "success": true,
+  "message": "Orders fetched",
+  "data": { "...": "..." }
+}
 
-HarvestLink is a platform that connects food vendors and restaurants with suppliers of fresh produce through pooled bulk orders.
+Error envelope:
 
-The application allows buyers to browse produce, reserve quantities, monitor batch progress and track deliveries. Suppliers manage produce listings and batches. Coordinators oversee batches, deliveries and reported issues.
+{
+  "success": false,
+  "message": "Order not found",
+  "error": "NOT_FOUND"
+}
 
-2. User Roles
+Auth header (for all protected routes)
+Authorization: Bearer <accessToken>
 
-Role| Responsibility
-BUYER| Browse produce, reserve quantities and receive deliveries.
-SUPPLIER| Create produce listings, manage batches and confirm supply.
-COORDINATOR| Monitor batches, deliveries and reported issues.
+2. MY MODULES - Full JSON contract
 
-Coordinator accounts: Coordinators cannot register publicly. Invitation creation is a separate restricted operation.
+A) Orders - Buyer
 
-3. API Conventions
+1. GET /api/orders/me?status=&page=1&limit=10
+Auth: Yes, BUYER only
+Request body: NoneSuccess 200:json{
+  "success": true,
+  "data": {
+    "orders": [
+      {
+        "id": "ord_1",
+        "status": "RESERVED",
+        "quantity": 10,
+        "totalPrice": 50000,
+        "createdAt": "2026-12-14T10:00:00.000Z",
+        "batch": {
+          "id": "batch_1",
+          "status": "POOLED",
+          "deadline": "2026-12-20T00:00:00.000Z",
+          "listing": {
+            "produceName": "Tomatoes",
+            "unit": "kg",
+            "pricePerUnit": 5000
+          }
+        }
+      }
+    ],
+    "pagination": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
+  }
+}
+Errors: 401 no token, 403 not BUYER
 
-Development base URL:
+2. GET /api/orders/:orderId
+Auth: Yes, BUYER (must own order), COORDINATOR can also view
+Request body: None
 
-"http://localhost:5000/api"
+Success 200:
+{
+  "success": true,
+  "data": {
+    "id": "ord_1",
+    "status": "IN_TRANSIT",
+    "quantity": 10,
+    "batch": {
+      "id": "batch_1",
+      "status": "IN_TRANSIT",
+      "statusEvents": [
+        { "status": "OPEN", "createdAt": "2026-12-10T10:00:00Z", "changedById": "coord_1" },
+        { "status": "POOLED", "createdAt": "2026-12-12T10:00:00Z", "changedById": "coord_1" }
+      ]
+    }
+  }
+}
+Errors: 404 - Order not found, 403 - Not your order
 
-Authentication:
+3. POST /api/orders/:orderId/confirm-receipt
+Auth: Yes, BUYER only
+Request body: None (confirmation is the action)
 
-Protected endpoints use:
+Success 200:
+{
+  "success": true,
+  "message": "Delivery confirmed",
+  "data": { "id": "ord_1", "status": "DELIVERED", "deliveredAt": "2026-12-15T09:00:00.000Z" }
+}
+Errors:
+400 - {message: "Only IN_TRANSIT orders can be confirmed"}
+404 - Order not found
+403 - Not your order
 
-"Authorization: Bearer <access_token>"
+4. POST /api/orders/:orderId/issues - Delivery Issue
+Auth: Yes, BUYER only
+Request body:
+{
+  "description": "Tomatoes arrived spoilt, 3kg damaged",
+  "imageUrl": "https://res.cloudinary.com/.../spoilt.jpg"
+}
 
-General conventions:
+Success 201:
 
-- IDs use UUIDs.
-- Dates use ISO 8601 format.
-- JSON is used for request and response bodies.
-- The backend validates incoming requests and enforces role-based permissions.
+{
+  "success": true,
+  "message": "Issue reported",
+  "data": {
+    "id": "iss_1",
+    "orderId": "ord_1",
+    "description": "Tomatoes arrived spoilt, 3kg damaged",
+    "imageUrl": "https://res.cloudinary.com/.../spoilt.jpg",
+    "status": "PENDING",
+    "createdAt": "2026-12-15T09:10:00.000Z"
+  }
+}
+Errors:
+400 - {message: "description and imageUrl are required"}
+404 - Order not found
+403 - Not your order
 
----
+B) Coordinator - Dashboard, Batches, Issues
 
-4. DEVELOPER A — AUTHENTICATION, USERS, ZONES AND PRODUCE
+5. GET /api/coordinator/dashboard
+Auth: Yes, COORDINATOR only
+Request body: None
 
-Responsible developer: Developer A
+Success 200:
+{
+  "success": true,
+  "data": {
+    "activeBatches": 5,
+    "pooledBatches": 2,
+    "openIssues": 3,
+    "totalOrders": 42,
+    "confirmedBatches": 2
+  }
+}
+Note: confirmedBatches = POOLED batches. There is NO CONFIRMED status in the schema.
 
-Authentication
+6. GET /api/coordinator/batches?status=OPEN
+Auth: Yes, COORDINATOR
+Request body: None
+Query: status can be OPEN, POOLED, IN_TRANSIT, DELIVERED, RELEASED, CANCELLED
 
-Method| Endpoint| Purpose
-POST| "/api/auth/register"| Register a buyer or supplier
-POST| "/api/auth/verify-phone"| Verify user's phone number
-POST| "/api/auth/resend-otp"| Resend phone verification OTP
-POST| "/api/auth/login"| Authenticate a user
-POST| "/api/auth/forgot-password"| Initiate password recovery
-POST| "/api/auth/verify-reset-otp"| Verify password reset OTP
-POST| "/api/auth/reset-password"| Reset user password
-POST| "/api/auth/accept-invite"| Accept coordinator invitation
+Success 200:
+{
+  "success": true,
+  "data": [
+    {
+      "id": "batch_1",
+      "status": "OPEN",
+      "targetQuantity": 100,
+      "reservedQuantity": 45,
+      "minimumPercentage": 70,
+      "progress": 45,
+      "pooledQuantity": 0,
+      "deadline": "2026-12-20T00:00:00.000Z",
+      "listing": { "produceName": "Tomatoes", "unit": "kg" }
+    }
+  ]
+}
 
-User management
+7. PATCH /api/coordinator/batches/:batchId/status
+Auth: Yes, COORDINATOR
+Request body:
+{
+  "status": "IN_TRANSIT",
+  "note": "Truck left Mile 12"
+}
 
-Method| Endpoint| Purpose
-GET| "/api/users/me"| View authenticated user's profile
-PATCH| "/api/users/me"| Update authenticated user's profile
-PATCH| "/api/users/me/password"| Change authenticated user's password
+Success 200:
 
-Delivery zones
+{
+  "success": true,
+  "data": {
+    "id": "batch_1",
+    "status": "IN_TRANSIT",
+    "statusEvents": [
+      { "status": "IN_TRANSIT", "changedById": "coord_1", "createdAt": "2026-12-15T10:00:00Z" }
+    ]
+  }
+}
+Errors: 400 - Invalid status transition, 404 - Batch not found
 
-Method| Endpoint| Purpose
-GET| "/api/zones"| Retrieve available delivery zones
+8. GET /api/coordinator/issues?status=PENDING
+Auth: Yes, COORDINATOR
+Request body: None
 
-Produce listings
+Success 200:
+{
+  "success": true,
+  "data": [
+    {
+      "id": "iss_1",
+      "description": "Tomatoes arrived spoilt",
+      "imageUrl": "https://...",
+      "status": "PENDING",
+      "orderId": "ord_1",
+      "createdAt": "2026-12-15T09:10:00Z"
+    }
+  ]
+}
 
-Method| Endpoint| Purpose
-POST| "/api/produce"| Create a produce listing
-GET| "/api/produce"| Browse available produce
-GET| "/api/produce/:listingId"| View a specific produce listing
-PATCH| "/api/produce/:listingId"| Update a produce listing
+9. PATCH /api/coordinator/issues/:issueId
+Auth: Yes, COORDINATOR
+Request body:
+{
+  "status": "RESOLVED"
+}
+Allowed: PENDING, UNDER_REVIEW, RESOLVED, REJECTED — Note: it's UNDER_REVIEW, NOT IN_REVIEW.
+Success 200:
+{
+  "success": true,
+  "data": {
+    "id": "iss_1",
+    "status": "RESOLVED",
+    "resolvedById": "coord_1",
+    "resolvedAt": "2026-12-15T11:00:00.000Z"
+  }
+}
+Errors: 400 - Invalid issue status, 404 - Issue not 
 
-Important: Coordinator invitation creation must be handled through a separate restricted operation, not public registration.
+4. PHOTO UPLOAD - Special Clarification (Issue Flow)
 
----
+Frontend collects a photo, but my contract expects imageUrl (string), not a file. Here is why + what to do:
+Current contract (no backend upload yet):
+Frontend uploads photo directly to Cloudinary/Supabase Storage from the browser
+Get back a URLSend that URL as imageUrl in POST /api/orders/:orderId/issues
 
-5. DEVELOPER B — BATCHES AND RESERVATIONS
+Do NOT do this for now:
+Do NOT send multipart/form-data to /issues — it will fail, it expects JSON
+Do NOT send base64 string — it will break DB (too long) and be slow
 
-Responsible developer: Developer B
+If we add backend upload later, it will be:
 
-Batch management
-
-Method| Endpoint| Purpose
-POST| "/api/produce/:listingId/batches"| Create a batch from a produce listing
-GET| "/api/batches"| Browse available batches
-GET| "/api/batches/:batchId"| View batch details and pooling progress
-GET| "/api/supplier/batches"| View supplier's batches
-PATCH| "/api/batches/:batchId"| Edit batch details
-PATCH| "/api/batches/:batchId/pause"| Pause new reservations
-PATCH| "/api/batches/:batchId/resume"| Resume reservations
-
-Reservations
-
-Method| Endpoint| Purpose
-POST| "/api/batches/:batchId/reservations"| Reserve a quantity of produce
-GET| "/api/reservations/me"| View buyer reservations
-POST| "/api/reservations/:reservationId/rollover"| Move reservation to another batch
-POST| "/api/reservations/:reservationId/release"| Release reservation
-
-Supplier confirmation
-
-Method| Endpoint| Purpose
-POST| "/api/batches/:batchId/confirm-supply"| Supplier confirms available supply
-
-Batch and reservation business rules
-
-- A batch represents one crop, one delivery zone, one pickup date and one target quantity.
-- The pooling confirmation threshold is 80%.
-- Reservations must not exceed available batch capacity.
-- The backend calculates pooling progress.
-- The batch deadline must be enforced.
-- Suppliers can pause and resume reservations.
-- When a batch fails, buyers choose whether to roll over or release their reservations.
-- Suppliers confirm available supply when the batch is ready.
-
----
-
-6. DEVELOPER C — ORDERS, DELIVERY AND COORDINATOR
-
-Responsible developer: Developer C
-
-Orders and delivery
-
-Method| Endpoint| Purpose
-GET| "/api/orders/me"| View buyer's orders
-GET| "/api/orders/:orderId"| View order details
-POST| "/api/orders/:orderId/confirm-receipt"| Buyer confirms receipt
-POST| "/api/orders/:orderId/issues"| Report a delivery issue
-
-Coordinator operations
-
-Method| Endpoint| Purpose
-GET| "/api/coordinator/dashboard"| View coordinator dashboard
-GET| "/api/coordinator/batches"| Monitor batches
-PATCH| "/api/coordinator/batches/:batchId/status"| Update batch/delivery status
-GET| "/api/coordinator/issues"| View reported delivery issues
-PATCH| "/api/coordinator/issues/:issueId"| Review and update a delivery issue
-
-Only authenticated coordinators can access coordinator endpoints.
-
----
-
-7. SHARED BUSINESS RULES
-
-1. Buyers and suppliers can register publicly.
-2. Coordinators are invitation-only.
-3. Authentication uses phone number and password.
-4. Phone verification uses OTP.
-5. Buyers and suppliers provide business information.
-6. Buyers browse produce and batches available in their delivery zone.
-7. A batch reaches its pooling threshold at 80%.
-8. The backend controls reservation capacity and pooling calculations.
-9. Suppliers confirm available supply.
-10. Buyers choose rollover or release when a batch fails.
-11. Buyers confirm receipt of delivered orders.
-12. Delivery issues can be reported within 24 hours of receipt.
-13. Coordinators monitor batches, deliveries and reported issues.
-14. Payment is pay-on-delivery. Online payment integration is excluded from this MVP.
-
----
-
-8. DEVELOPER RESPONSIBILITIES
-
-Developer| Assigned modules
-Developer A| Authentication, users, zones and produce
-Developer B| Batches and reservations
-Developer C| Orders, delivery and coordinator
-
-9. IMPLEMENTATION AGREEMENT
-
-- All developers must follow the agreed endpoint paths and HTTP methods.
-- Frontend developers should use this document as their API integration reference.
-- Backend developers must enforce authentication and role-based authorization.
-- Request bodies, response structures and validation rules must be agreed between frontend and backend before integration.
-- Any proposed endpoint changes must be communicated to the team before implementation.
-
-HarvestLink API Contract — Shared reference for frontend and backend development.
+POST /api/uploads/issue-photo
+Content-Type: multipart/form-data
+Body: photo: <file>
+Response 201: { success: true, data: { imageUrl: "https://..." }}

@@ -69,7 +69,17 @@ export function Marketplace({ batches, go, openBatch, protectedGo }) {
               onClick={() => setPeriod(value)}
               className={`filter-pill ${period === value ? "selected" : ""}`}
             >
-              <span>{label}</span>
+              <span>
+                {value === "all" ? (
+                  <>
+                    All
+                    <br />
+                    days
+                  </>
+                ) : (
+                  label
+                )}
+              </span>
               <small>
                 {value === "all"
                   ? openBatches.filter((batch) => !zone || batch.zoneId === zone).length
@@ -83,13 +93,18 @@ export function Marketplace({ batches, go, openBatch, protectedGo }) {
           ))}
         </div>
         <div className="filter-row">
-          {["All crops", "Tomatoes", "Peppers"].map((v) => (
+          {[
+            ["All crops", "All"],
+            ["Tomatoes", "Tomatoes"],
+            ["Peppers", "Peppers"],
+          ].map(([value, desktopLabel]) => (
             <button
-              key={v}
-              onClick={() => setCrop(v)}
-              className={`filter-pill ${crop === v ? "selected" : ""}`}
+              key={value}
+              onClick={() => setCrop(value)}
+              className={`filter-pill ${crop === value ? "selected" : ""}`}
             >
-              {v}
+              <span className="mobile-crop-label">{value}</span>
+              <span className="desktop-crop-label">{desktopLabel}</span>
             </button>
           ))}
         </div>
@@ -139,18 +154,20 @@ export function Marketplace({ batches, go, openBatch, protectedGo }) {
 }
 
 function DesktopBatchPanel({ batch, protectedGo }) {
-  const [quantity, setQuantity] = useState(2);
+  const [quantity, setQuantity] = useState(4);
   if (!batch) return null;
+  const confirmed = batch.filled + quantity;
+  const minimum = Math.ceil(batch.target * 0.8);
+  const toConfirm = Math.max(minimum - confirmed, 0);
   return (
     <aside className="desktop-batch-panel">
       <div className="desktop-batch-heading">
         <div>
-          <span className="card-kicker">{batch.supplier}</span>
           <h2>
             {batch.crop} ({batch.variety})
           </h2>
           <p>
-            {batch.zone} · delivery {batch.delivery}
+            {batch.supplier} · delivery {batch.delivery}
           </p>
         </div>
         <strong>
@@ -160,20 +177,22 @@ function DesktopBatchPanel({ batch, protectedGo }) {
       </div>
       <div
         className="crate-grid"
-        aria-label={`${batch.filled} of ${batch.target} crates reserved`}
+        aria-label={`${confirmed} of ${batch.target} with yours`}
       >
         {Array.from({ length: batch.target }, (_, index) => (
-          <i key={index} className={index < batch.filled ? "filled" : ""} />
+          <i
+            key={index}
+            className={index < batch.filled ? "filled" : index < confirmed ? "yours" : ""}
+          />
         ))}
       </div>
-      <div className="progress-caption">
+      <div className="desktop-batch-caption">
         <span>
-          {batch.filled} of {batch.target} {batch.unit}s reserved
+          {confirmed} of {batch.target} with yours
         </span>
-        <span>{batch.target - batch.filled} to ship</span>
+        <strong>{toConfirm} more to confirm</strong>
       </div>
       <div className="desktop-quantity">
-        <span>How many {batch.unit}s?</span>
         <div className="stepper">
           <button
             aria-label="Decrease quantity"
@@ -193,17 +212,16 @@ function DesktopBatchPanel({ batch, protectedGo }) {
             +
           </button>
         </div>
-      </div>
-      <div className="desktop-batch-total">
-        <span>You pay on delivery</span>
-        <strong>{fmt(batch.price * quantity)}</strong>
+        <span className="desktop-quantity-summary">
+          {batch.unit}s · {fmt(batch.price * quantity)} on delivery
+        </span>
       </div>
       <Button onClick={() => protectedGo(`reserve/${batch.id}`)}>
-        Reserve {quantity} {batch.unit}
-        {quantity === 1 ? "" : "s"}
+        Reserve {quantity} {batch.unit}s
       </Button>
       <small className="desktop-no-charge">
-        No charge until delivery. Batch ships when it reaches 80%.
+        No payment now. If the batch is under 80% when reservations close, you are
+        released at no cost. Delivered quantity can differ by up to 10%.
       </small>
     </aside>
   );

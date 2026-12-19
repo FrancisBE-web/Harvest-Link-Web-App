@@ -34,7 +34,10 @@ but does not identify the token field returned by login or its lifecycle.
 
 The current UI has several exact mapping questions to settle:
 
-- Registration UI submits `name`, `business`, `phoneNumber`, `zone`, `password`, and `role`.
+- Registration UI submits `fullName`, `business`, `phoneNumber`, `zone`, `password`, and
+  `role`. Full name and business name are now collected separately. Confirm whether the
+  registration request expects `business` or a different business-name field before wiring
+  the live endpoint.
   The database model has `fullName`, `phoneNumber`, `zoneId`, and `role`, but no business-name
   field. Agree whether business name is supported and the exact request fields.
 - The registration and recovery UI needs to know how OTP requests, verification, resend, and

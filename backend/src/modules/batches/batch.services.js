@@ -94,7 +94,7 @@ export const createBatch = async ({
 
       if (target.gt(remainingQuantity)) {
         throw createError(
-          Only `${remainingQuantity.toString()} units are available`,
+          `Only ${remainingQuantity.toString()} units are available`,
           400
         );
       }

@@ -1,4 +1,4 @@
-import { createReservation, getMyReservations ,rolloverReservation, releaseReservation} from "./reservation.service.js";
+import { createReservation, getMyReservations ,rolloverReservation, releaseReservation} from "./reservation.services.js";
 
 export const createReservationController = async (req, res, next) => {
   try {

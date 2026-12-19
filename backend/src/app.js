@@ -27,6 +27,8 @@ app.use("/api/users", userRouter);
 app.use("/api/zones", zoneRouter);
 app.use("/api/produce", produceRouter);
 app.use("/api/marketplace", marketplaceRouter);
+app.use("/api", batchRoutes);
+app.use("/api", reservationRoutes);
 
 // Test route
 app.get("/api/health", (req, res) => {
@@ -36,7 +38,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.use("/api", batchRoutes);
-app.use("/api", reservationRoutes);
+
 
 export default app;

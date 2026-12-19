@@ -1,4 +1,4 @@
-import { createBatch, getBatches , getBatchById , getSupplierBatches, updateBatch, pauseBatchReservations, resumeBatchReservations, confirmBatchSupply} from "./batch.service.js";
+import { createBatch, getBatches , getBatchById , getSupplierBatches, updateBatch, pauseBatchReservations, resumeBatchReservations, confirmBatchSupply} from "./batch.services.js";
 
 export const createBatchController = async (req, res, next) => {
   try {

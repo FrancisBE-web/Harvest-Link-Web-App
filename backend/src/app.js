@@ -4,11 +4,11 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { fileURLToPath } from "node:url";
 
-// Your routes (from feature/orders)
-import ordersRoutes from './modules/orders/orders.routes.js';
-import coordinatorRoutes from './modules/coordinator/coordinator.routes.js';
+// Orders and coordinator routes
+import ordersRoutes from "./modules/orders/orders.routes.js";
+import coordinatorRoutes from "./modules/coordinator/coordinator.routes.js";
 
-// Dev routes
+// Authentication and application routes
 import authRouter from "./modules/auth/auth.routes.js";
 import userRouter from "./modules/users/user.routes.js";
 import zoneRouter from "./modules/zones/zone.routes.js";
@@ -20,31 +20,41 @@ import reservationRoutes from "./modules/reservations/reservation.routes.js";
 const app = express();
 
 app.use(helmet());
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "https://harvest-link-web-app.vercel.app",
+];
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(morgan("dev"));
 
-// Frontend static (from dev)
-const frontendDirectory = fileURLToPath(new URL("../../frontend/", import.meta.url));
+// Frontend static files
+const frontendDirectory = fileURLToPath(
+  new URL("../../frontend/", import.meta.url)
+);
 app.use(express.static(frontendDirectory));
 
-// Dev routes
+// Authentication and application routes
 app.use("/api/auth", authRouter);
 app.use("/api/users", userRouter);
 app.use("/api/zones", zoneRouter);
 app.use("/api/produce", produceRouter);
 app.use("/api/marketplace", marketplaceRouter);
-
-// Your routes
-app.use('/api/orders', ordersRoutes);
-app.use('/api/coordinator', coordinatorRoutes);
-
-// Batch + Reservation (from dev) - keep on /api, NOT on /api/produce
-// otherwise it would clash with produceRouter above
 app.use("/api", batchRoutes);
 app.use("/api", reservationRoutes);
 
-// Test route
+// Orders and coordinator routes
+app.use("/api/orders", ordersRoutes);
+app.use("/api/coordinator", coordinatorRoutes);
+
+// Health check
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -52,15 +62,26 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// 404 - must be AFTER all routes
+// 404 handler - must be after all routes
 app.use((req, res) => {
-  res.status(404).json({ success: false, message: 'Route not found' });
+  res.status(404).json({
+    success: false,
+    message: "Route not found",
+  });
 });
 
-// Global error handler - must be LAST
+// Global error handler - must be last
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).json({ success: false, message: 'Internal server error' });
+
+  const statusCode = err.statusCode || 500;
+
+  res.status(statusCode).json({
+    success: false,
+    message: statusCode === 500
+      ? "Internal server error"
+      : err.message,
+  });
 });
 
 export default app;

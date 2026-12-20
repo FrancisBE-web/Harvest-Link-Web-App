@@ -1,185 +1,102 @@
-import bcrypt from "bcryptjs";
-import Joi from "joi";
-import jwt from "jsonwebtoken";
-import userModel from "../users/user.models.js";
-import prisma from "../../config/prisma.js";
-import crypto from "node:crypto";
-import { createAuthOtp, getValidOtp } from "./auth.service.js";
+import {
+  signupSchema,
+  loginSchema,
+  phoneSchema,
+  verifyPhoneSchema,
+  verifyResetOtpSchema,
+  resetPasswordSchema,
+  acceptInviteSchema,
+  createInvitationSchema,
+} from "./auth.validation.js";
 
-const RESET_TOKEN_TTL_MINUTES = 15;
-const INVITATION_TTL_HOURS = 48;
+import {
+  registerUser,
+  loginUser,
+  verifyPhoneNumber,
+  resendVerificationOtp,
+  requestPasswordReset,
+  verifyPasswordResetOtp,
+  resetUserPassword,
+  acceptCoordinatorInvite,
+  createCoordinatorInvite,
+} from "./auth.service.js";
 
-function hashSecret(value) {
-  return crypto.createHash("sha256").update(value).digest("hex");
-}
+// =====================================
+// SHARED HELPERS
+// =====================================
 
-const signupSchema = Joi.object({
-  fullName: Joi.string().trim().min(2).max(100).required(),
-  businessName: Joi.string().trim().max(150).allow(null, ""),
-  phoneNumber: Joi.string().trim().min(7).max(25).required(),
-  password: Joi.string().min(8).max(72).required(),
-  role: Joi.string().valid("BUYER", "SUPPLIER").required(),
-  zoneId: Joi.string().guid().allow(null),
-});
-
-const loginSchema = Joi.object({
-  phoneNumber: Joi.string().trim().min(7).max(25).required(),
-  password: Joi.string().min(8).max(72).required(),
-});
-
-const phoneSchema = Joi.object({
-  phoneNumber: Joi.string().trim().min(7).max(25).required(),
-});
-
-const verifyPhoneSchema = phoneSchema.concat(
-  Joi.object({ code: Joi.string().pattern(/^\d{6}$/).required() }),
-);
-
-const verifyResetOtpSchema = verifyPhoneSchema;
-
-const resetPasswordSchema = Joi.object({
-  phoneNumber: Joi.string().trim().min(7).max(25).required(),
-  resetToken: Joi.string().required(),
-  password: Joi.string().min(8).max(72).required(),
-});
-
-const acceptInviteSchema = Joi.object({
-  token: Joi.string().required(),
-  fullName: Joi.string().trim().min(2).max(100).required(),
-  businessName: Joi.string().trim().max(150).allow(null, ""),
-  password: Joi.string().min(8).max(72).required(),
-  zoneId: Joi.string().guid().allow(null),
-});
-
-const createInvitationSchema = Joi.object({
-  phoneNumber: Joi.string().trim().min(7).max(25).required(),
-}).unknown(false);
-
-export async function register(req, res) {
-  const { error, value } = signupSchema.validate(req.body);
+function validateRequest(schema, body, res) {
+  const { error, value } = schema.validate(body);
 
   if (error) {
-    return res.status(400).json({
+    res.status(400).json({
       success: false,
       message: error.details[0].message,
     });
+
+    return null;
   }
 
-  if (Buffer.byteLength(value.password, "utf8") > 72) {
-    return res.status(400).json({
+  return value;
+}
+
+function handleError(error, res, next) {
+  if (error.statusCode) {
+    return res.status(error.statusCode).json({
       success: false,
-      message: "Password must not exceed 72 bytes",
+      message: error.message,
     });
   }
 
-  const existingUser = await userModel.findCredentialsByPhoneNumber(
-    value.phoneNumber,
-  );
-  if (existingUser) {
-    return res.status(409).json({
-      success: false,
-      message: "Phone number is already registered",
-    });
-  }
+  return next(error);
+}
 
-  const passwordHash = await bcrypt.hash(value.password, 12);
-  let user;
+// =====================================
+// REGISTER
+// =====================================
+
+export async function register(req, res, next) {
+  const value = validateRequest(signupSchema, req.body, res);
+  if (!value) return;
 
   try {
-    user = await userModel.create({
-      fullName: value.fullName,
-      businessName: value.businessName ?? null,
-      phoneNumber: value.phoneNumber,
-      passwordHash,
-      role: value.role,
-      zoneId: value.zoneId,
+    const user = await registerUser(value);
+
+    return res.status(201).json({
+      success: true,
+      message: "Registration successful. Verify the phone number with the OTP.",
+      data: { user },
     });
   } catch (error) {
-    if (error?.code === "P2002") {
-      return res.status(409).json({
-        success: false,
-        message: "Phone number is already registered",
-      });
-    }
-    throw error;
+    return handleError(error, res, next);
   }
-
-  await createAuthOtp(value.phoneNumber, "PHONE_VERIFICATION");
-
-  return res.status(201).json({
-    success: true,
-    message: "Registration successful. Verify the phone number with the OTP.",
-    data: { user },
-  });
 }
 
 export const signup = register;
 
-export async function login(req, res) {
-  const { error, value } = loginSchema.validate(req.body);
+// =====================================
+// LOGIN
+// =====================================
 
-  if (error) {
-    return res.status(400).json({
-      success: false,
-      message: error.details[0].message,
+export async function login(req, res, next) {
+  const value = validateRequest(loginSchema, req.body, res);
+  if (!value) return;
+
+  try {
+    const data = await loginUser(value);
+
+    return res.status(200).json({
+      success: true,
+      data,
     });
+  } catch (error) {
+    return handleError(error, res, next);
   }
-
-  if (Buffer.byteLength(value.password, "utf8") > 72) {
-    return res.status(400).json({
-      success: false,
-      message: "Password must not exceed 72 bytes",
-    });
-  }
-
-  const jwtSecret = process.env.JWT_SECRET;
-  if (!jwtSecret) {
-    return res.status(500).json({
-      success: false,
-      message: "Authentication is not configured",
-    });
-  }
-
-  const credentials = await userModel.findCredentialsByPhoneNumber(
-    value.phoneNumber,
-  );
-  const passwordMatches =
-    credentials &&
-    (await bcrypt.compare(value.password, credentials.passwordHash));
-
-  if (!credentials || !passwordMatches || !credentials.isActive) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid phone number or password",
-    });
-  }
-
-  if (!credentials.phoneVerifiedAt) {
-    return res.status(403).json({
-      success: false,
-      message: "Phone number has not been verified",
-    });
-  }
-
-  const user = await userModel.findProfileById(credentials.id);
-  if (!user) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid phone number or password",
-    });
-  }
-
-  const token = jwt.sign(
-    { role: user.role },
-    jwtSecret,
-    { subject: user.id, expiresIn: "1h" },
-  );
-
-  return res.status(200).json({
-    success: true,
-    data: { user, token },
-  });
 }
+
+// =====================================
+// LOGOUT
+// =====================================
 
 export async function logout(req, res) {
   return res.status(200).json({
@@ -188,246 +105,150 @@ export async function logout(req, res) {
   });
 }
 
-export async function verifyPhone(req, res) {
-  const { error, value } = verifyPhoneSchema.validate(req.body);
-  if (error) {
-    return res.status(400).json({ success: false, message: error.details[0].message });
-  }
+// =====================================
+// VERIFY PHONE
+// =====================================
 
-  const otp = await getValidOtp(value.phoneNumber, "PHONE_VERIFICATION", value.code);
-  if (!otp) {
-    return res.status(400).json({ success: false, message: "Invalid or expired OTP" });
-  }
+export async function verifyPhone(req, res, next) {
+  const value = validateRequest(verifyPhoneSchema, req.body, res);
+  if (!value) return;
 
-  const user = await userModel.findCredentialsByPhoneNumber(value.phoneNumber);
-  if (!user) {
-    return res.status(404).json({ success: false, message: "User not found" });
-  }
-
-  await prisma.otpCode.update({
-    where: { id: otp.id },
-    data: { consumedAt: new Date() },
-  });
-  await userModel.markPhoneVerified(user.id);
-
-  return res.status(200).json({
-    success: true,
-    message: "Phone number verified successfully",
-  });
-}
-
-export async function resendOtp(req, res) {
-  const { error, value } = phoneSchema.validate(req.body);
-  if (error) {
-    return res.status(400).json({ success: false, message: error.details[0].message });
-  }
-
-  const user = await userModel.findCredentialsByPhoneNumber(value.phoneNumber);
-  if (!user) {
-    return res.status(404).json({ success: false, message: "User not found" });
-  }
-  if (user.phoneVerifiedAt) {
-    return res.status(409).json({ success: false, message: "Phone number is already verified" });
-  }
-
-  await createAuthOtp(value.phoneNumber, "PHONE_VERIFICATION");
-  return res.status(200).json({
-    success: true,
-    message: "Verification OTP sent",
-  });
-}
-
-export async function forgotPassword(req, res) {
-  const { error, value } = phoneSchema.validate(req.body);
-  if (error) {
-    return res.status(400).json({ success: false, message: error.details[0].message });
-  }
-
-  const user = await userModel.findCredentialsByPhoneNumber(value.phoneNumber);
-  if (user) {
-    await createAuthOtp(value.phoneNumber, "PASSWORD_RESET");
-  }
-
-  return res.status(200).json({
-    success: true,
-    message: "If the phone number is registered, a password reset OTP was sent",
-  });
-}
-
-export async function verifyResetOtp(req, res) {
-  const { error, value } = verifyResetOtpSchema.validate(req.body);
-  if (error) {
-    return res.status(400).json({ success: false, message: error.details[0].message });
-  }
-
-  const otp = await getValidOtp(value.phoneNumber, "PASSWORD_RESET", value.code);
-  if (!otp) {
-    return res.status(400).json({ success: false, message: "Invalid or expired OTP" });
-  }
-
-  await prisma.otpCode.update({
-    where: { id: otp.id },
-    data: {
-      expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60 * 1000),
-    },
-  });
-
-  return res.status(200).json({
-    success: true,
-    data: { resetToken: value.code },
-  });
-}
-
-export async function resetPassword(req, res) {
-  const { error, value } = resetPasswordSchema.validate(req.body);
-  if (error) {
-    return res.status(400).json({ success: false, message: error.details[0].message });
-  }
-  if (Buffer.byteLength(value.password, "utf8") > 72) {
-    return res.status(400).json({
-      success: false,
-      message: "Password must not exceed 72 bytes",
-    });
-  }
-
-  const otp = await getValidOtp(
-    value.phoneNumber,
-    "PASSWORD_RESET",
-    value.resetToken,
-  );
-  if (!otp) {
-    return res.status(400).json({ success: false, message: "Invalid or expired reset token" });
-  }
-
-  const user = await userModel.findCredentialsByPhoneNumber(value.phoneNumber);
-  if (!user) {
-    return res.status(404).json({ success: false, message: "User not found" });
-  }
-
-  const passwordHash = await bcrypt.hash(value.password, 12);
-  await userModel.updatePassword(user.id, passwordHash);
-  await prisma.otpCode.update({
-    where: { id: otp.id },
-    data: { consumedAt: new Date() },
-  });
-
-  return res.status(200).json({
-    success: true,
-    message: "Password reset successfully",
-  });
-}
-
-export async function acceptInvite(req, res) {
-  const { error, value } = acceptInviteSchema.validate(req.body);
-  if (error) {
-    return res.status(400).json({ success: false, message: error.details[0].message });
-  }
-  if (Buffer.byteLength(value.password, "utf8") > 72) {
-    return res.status(400).json({
-      success: false,
-      message: "Password must not exceed 72 bytes",
-    });
-  }
-
-  const invitation = await prisma.coordinatorInvite.findFirst({
-    where: { tokenHash: hashSecret(value.token) },
-  });
-  if (
-    !invitation ||
-    invitation.acceptedAt ||
-    invitation.expiresAt <= new Date()
-  ) {
-    return res.status(400).json({ success: false, message: "Invalid or expired invitation" });
-  }
-
-  const existingUser = await userModel.findCredentialsByPhoneNumber(invitation.phoneNumber);
-  if (existingUser) {
-    return res.status(409).json({ success: false, message: "Phone number is already registered" });
-  }
-
-  const passwordHash = await bcrypt.hash(value.password, 12);
-  let user;
   try {
-    user = await userModel.create({
-      fullName: value.fullName,
-      businessName: value.businessName ?? null,
-      phoneNumber: invitation.phoneNumber,
-      passwordHash,
-      role: "COORDINATOR",
-      zoneId: value.zoneId ?? null,
+    await verifyPhoneNumber(value.phoneNumber, value.code);
+
+    return res.status(200).json({
+      success: true,
+      message: "Phone number verified successfully",
     });
-  } catch (inviteError) {
-    if (inviteError?.code === "P2002") {
-      return res.status(409).json({ success: false, message: "Phone number is already registered" });
-    }
-    throw inviteError;
+  } catch (error) {
+    return handleError(error, res, next);
   }
-
-  await prisma.coordinatorInvite.update({
-    where: { id: invitation.id },
-    data: {
-      acceptedAt: new Date(),
-      acceptedUserId: user.id,
-    },
-  });
-  await userModel.markPhoneVerified(user.id);
-
-  return res.status(201).json({
-    success: true,
-    message: "Invitation accepted",
-    data: { user },
-  });
 }
 
-export async function createInvitation(req, res) {
-  const { error, value } = createInvitationSchema.validate(req.body);
-  if (error) {
-    return res.status(400).json({
-      success: false,
-      message: error.details[0].message,
+// =====================================
+// RESEND OTP
+// =====================================
+
+export async function resendOtp(req, res, next) {
+  const value = validateRequest(phoneSchema, req.body, res);
+  if (!value) return;
+
+  try {
+    await resendVerificationOtp(value.phoneNumber);
+
+    return res.status(200).json({
+      success: true,
+      message: "Verification OTP sent",
     });
+  } catch (error) {
+    return handleError(error, res, next);
   }
+}
 
-  const existingUser = await userModel.findCredentialsByPhoneNumber(
-    value.phoneNumber,
-  );
-  if (existingUser) {
-    return res.status(409).json({
-      success: false,
-      message: "Phone number is already registered",
+// =====================================
+// FORGOT PASSWORD
+// =====================================
+
+export async function forgotPassword(req, res, next) {
+  const value = validateRequest(phoneSchema, req.body, res);
+  if (!value) return;
+
+  try {
+    await requestPasswordReset(value.phoneNumber);
+
+    return res.status(200).json({
+      success: true,
+      message: "If the phone number is registered, a password reset OTP was sent",
     });
+  } catch (error) {
+    return handleError(error, res, next);
   }
+}
 
-  const token = crypto.randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + INVITATION_TTL_HOURS * 60 * 60 * 1000);
-  const existingInvitation = await prisma.coordinatorInvite.findFirst({
-    where: { phoneNumber: value.phoneNumber },
-    select: {
-      id: true,
-    },
-  });
-  const invitation = existingInvitation
-    ? await prisma.coordinatorInvite.update({
-        where: { id: existingInvitation.id },
-        data: {
-          tokenHash: hashSecret(token),
-          expiresAt,
-          acceptedAt: null,
-          acceptedUserId: null,
-        },
-      })
-    : await prisma.coordinatorInvite.create({
-        data: {
-          phoneNumber: value.phoneNumber,
-          tokenHash: hashSecret(token),
-          invitedById: req.user.id,
-          expiresAt,
-        },
-      });
+// =====================================
+// VERIFY RESET OTP
+// =====================================
 
-  return res.status(201).json({
-    success: true,
-    message: "Invitation created. Share the token with the invited user.",
-    data: { invitation, token },
-  });
+export async function verifyResetOtp(req, res, next) {
+  const value = validateRequest(verifyResetOtpSchema, req.body, res);
+  if (!value) return;
+
+  try {
+    const data = await verifyPasswordResetOtp(
+      value.phoneNumber,
+      value.code
+    );
+
+    return res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
+// =====================================
+// RESET PASSWORD
+// =====================================
+
+export async function resetPassword(req, res, next) {
+  const value = validateRequest(resetPasswordSchema, req.body, res);
+  if (!value) return;
+
+  try {
+    await resetUserPassword(value);
+
+    return res.status(200).json({
+      success: true,
+      message: "Password reset successfully",
+    });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
+// =====================================
+// ACCEPT COORDINATOR INVITATION
+// =====================================
+
+export async function acceptInvite(req, res, next) {
+  const value = validateRequest(acceptInviteSchema, req.body, res);
+  if (!value) return;
+
+  try {
+    const user = await acceptCoordinatorInvite(value);
+
+    return res.status(201).json({
+      success: true,
+      message: "Invitation accepted",
+      data: { user },
+    });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
+// =====================================
+// CREATE COORDINATOR INVITATION
+// =====================================
+
+export async function createInvitation(req, res, next) {
+  const value = validateRequest(createInvitationSchema, req.body, res);
+  if (!value) return;
+
+  try {
+    const data = await createCoordinatorInvite(
+      value.phoneNumber,
+      req.user.id
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Invitation created. Share the token with the invited user.",
+      data,
+    });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
 }

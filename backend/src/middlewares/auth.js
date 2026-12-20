@@ -19,7 +19,7 @@ export async function protect(req, res, next) {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     // Login may sign token as { id } or { userId } - support both
-    const userId = decoded.id || decoded.userId;
+    const userId = decoded.sub || decoded.id || decoded.userId;
     if (!userId) {
       return res.status(401).json({ success: false, message: 'Invalid token payload' });
     }

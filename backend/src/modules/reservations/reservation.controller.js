@@ -1,4 +1,9 @@
-import { createReservation, getMyReservations ,rolloverReservation} from "./reservation.services.js";
+import {
+  createReservation,
+  getMyReservations,
+  rolloverReservation,
+  releaseReservation,
+} from "./reservation.services.js";
 
 export const createReservationController = async (req, res, next) => {
   try {
@@ -56,6 +61,27 @@ export const rolloverReservationController = async (req, res, next) => {
       success: true,
       message: "Reservation rolled over successfully",
       data: newReservation,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+export const releaseReservationController = async (req, res, next) => {
+  try {
+    const { reservationId } = req.params;
+    const buyerId = req.user.id;
+
+    const reservation = await releaseReservation(
+      reservationId,
+      buyerId
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Reservation released successfully",
+      data: reservation,
     });
   } catch (error) {
     next(error);

@@ -8,9 +8,9 @@ import { requireRole } from "../../middlewares/role.middleware.js";
 const router = express.Router();
 
 router.post("/batches/:batchId/reservations",authenticateToken, requireRole("BUYER"),createReservationController);
-router.post("/reservations/me",authenticateToken, requireRole("BUYER"),getMyReservationsController);
+router.get("/reservations/me",authenticateToken, requireRole("BUYER"),getMyReservationsController);
 router.post("/reservations/:reservationId/rollover",authenticateToken, requireRole("BUYER"),rolloverReservationController);
-router.post("/reservations/:reservationId/realse",authenticateToken, requireRole("BUYER"),releaseReservationController);
+router.post("/reservations/:reservationId/release",authenticateToken, requireRole("BUYER"),releaseReservationController);
 
 
 export default router;

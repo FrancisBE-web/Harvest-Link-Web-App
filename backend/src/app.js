@@ -20,7 +20,18 @@ import reservationRoutes from "./modules/reservations/reservation.routes.js";
 const app = express();
 
 app.use(helmet());
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "https://harvest-link-web-app.vercel.app",
+];
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(morgan("dev"));
 
@@ -62,9 +73,14 @@ app.use((req, res) => {
 // Global error handler - must be last
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).json({
+
+  const statusCode = err.statusCode || 500;
+
+  res.status(statusCode).json({
     success: false,
-    message: "Internal server error",
+    message: statusCode === 500
+      ? "Internal server error"
+      : err.message,
   });
 });
 

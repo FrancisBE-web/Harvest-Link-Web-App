@@ -1,23 +1,45 @@
 import prisma from '../../config/prisma.js';
 
-export async function createIssue(orderId, buyerId, { description, imageUrl }) {
+export async function createIssue(
+  orderId,
+  buyerId,
+  { description, imageUrl, category, affectedQuantity }
+) {
   const order = await prisma.batchOrder.findFirst({
-    where: { id: orderId, buyerId },
+    where: { id: orderId, buyerId }
   });
+
   if (!order) throw new Error('ORDER_NOT_FOUND');
   if (!description) throw new Error('DESCRIPTION_REQUIRED');
   if (!imageUrl) throw new Error('IMAGE_REQUIRED');
+  if (!affectedQuantity || Number(affectedQuantity) <= 0) {
+    throw new Error('INVALID_AFFECTED_QUANTITY');
+  }
+
+  const allowedCategories = [
+    'BRUISED_OR_SPOILED',
+    'FEWER_CRATES',
+    'WRONG_CROP',
+    'OTHER'
+  ];
+
+  if (!allowedCategories.includes(category)) {
+    throw new Error('INVALID_CATEGORY');
+  }
 
   return prisma.deliveryIssue.create({
     data: {
       batchOrderId: orderId,
       buyerId,
       description,
-      imageUrl, // only URL stored, file lives in storage
-      status: 'OPEN',
-    },
+      imageUrl,
+      category,
+      affectedQuantity,
+      status: 'OPEN'
+    }
   });
 }
+
 
 export async function getAllIssues(query) {
   const { status, page = 1, limit = 20 } = query;

@@ -170,7 +170,7 @@ export function CreateAccount({ go }) {
   const [busy, setBusy] = useState(false);
   const { zones, selectedZoneId, setSelectedZoneId } = useDeliveryZones();
   const [form, setForm] = useState({
-    fullName: "",
+    name: "",
     phone: "",
     business: "",
     zone: selectedZoneId ?? zones[0]?.id ?? "",
@@ -182,13 +182,12 @@ export function CreateAccount({ go }) {
     event.preventDefault();
     setError("");
     if (
-      !form.fullName.trim() ||
       !form.business.trim() ||
       !/^\+?[\d\s()-]{7,18}$/.test(form.phone.trim()) ||
       form.password.length < 8
     ) {
       setError(
-        "Add your full name, business or farm name, a valid phone number, and a password with at least 8 characters.",
+        "Add your business or farm name, a valid phone number, and a password with at least 8 characters.",
       );
       return;
     }
@@ -197,8 +196,8 @@ export function CreateAccount({ go }) {
     try {
       await authApi.register({
         ...form,
-        fullName: form.fullName.trim(),
         phoneNumber: `${phoneCode}${form.phone}`,
+        name: form.business,
         role,
       });
     } catch (requestError) {
@@ -252,19 +251,10 @@ export function CreateAccount({ go }) {
               ))}
             </div>
             <TextInput
-              label="Full name"
-              value={form.fullName}
-              onChange={(event) => update("fullName", event.target.value)}
-              placeholder="e.g. Ada Okafor"
-              autoComplete="name"
-              required
-            />
-            <TextInput
               label="Business name"
               value={form.business}
               onChange={(event) => update("business", event.target.value)}
               placeholder="e.g. Your business or farm name"
-              autoComplete="organization"
               required
             />
             <PhoneField

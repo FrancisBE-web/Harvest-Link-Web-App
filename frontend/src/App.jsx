@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from "react";
+import { authApi, clearSession, getStoredSession, harvestApi } from "./api.js";
 import { designBatches } from "./data.js";
+import { useDeliveryZones } from "./hooks/useDeliveryZones.js";
+import { toBatchView } from "./utils/adapters.js";
 import { preview } from "./config/preview.js";
 import { Icon, AccessWall, UnavailablePage } from "./components/primitives.jsx";
 import { AppHeader, MobileNav } from "./components/layouts.jsx";
@@ -17,12 +20,16 @@ import {
 } from "./pages/authFlows.jsx";
 import { useRoute } from "./hooks/useRoute.js";
 
-const EMPTY_LIST = [];
-
 export default function App() {
   const [route, routeGo] = useRoute();
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => getStoredSession()?.user ?? null);
+  const [pendingVerificationPhone, setPendingVerificationPhone] = useState("");
+  const [pendingResetPhone, setPendingResetPhone] = useState("");
   const [notice, setNotice] = useState("");
+  const { selectedZoneId } = useDeliveryZones();
+  const [liveBatches, setLiveBatches] = useState([]);
+  const [batchesLoading, setBatchesLoading] = useState(false);
+  const [batchesError, setBatchesError] = useState("");
   const [previewRole, setPreviewRole] = useState(() => {
     if (!preview) return null;
     const queryRole = new URLSearchParams(window.location.search).get("preview");
@@ -32,7 +39,65 @@ export default function App() {
     return ["buyer", "supplier"].includes(role) ? role : null;
   });
   const [activeBatch, setActiveBatch] = useState(preview ? designBatches[0] : null);
-  const batches = preview ? designBatches : EMPTY_LIST;
+
+  useEffect(() => {
+    if (!getStoredSession()?.token) return undefined;
+    let active = true;
+    authApi
+      .me()
+      .then((profile) => {
+        if (active && profile) setUser(profile);
+      })
+      .catch(() => {
+        clearSession();
+        if (active) setUser(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const onLoginSuccess = (session) => {
+    setUser(session.user);
+    setNotice("");
+    routeGo(session.user.role.toLowerCase());
+  };
+
+  const signOut = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      clearSession();
+    } finally {
+      setUser(null);
+      go("welcome");
+    }
+  };
+  const batches = preview ? designBatches : liveBatches;
+
+  useEffect(() => {
+    if (preview) return undefined;
+    let active = true;
+    setBatchesLoading(true);
+    setBatchesError("");
+    harvestApi
+      .browse({ zoneId: selectedZoneId })
+      .then((records) => {
+        if (active) setLiveBatches(records.map(toBatchView));
+      })
+      .catch((error) => {
+        if (active) {
+          setLiveBatches([]);
+          setBatchesError(error.message);
+        }
+      })
+      .finally(() => {
+        if (active) setBatchesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedZoneId]);
   const isPreviewOnly = preview && Boolean(previewRole) && !user;
   const previewUser = isPreviewOnly
     ? {
@@ -96,8 +161,22 @@ export default function App() {
     if (["batch", "reserve"].includes(path) && id) {
       const found = batches.find((batch) => batch.id === id);
       if (found) setActiveBatch(found);
+      else if (!preview) {
+        let active = true;
+        harvestApi
+          .getBatch(id)
+          .then((record) => {
+            if (active) setActiveBatch(toBatchView(record));
+          })
+          .catch((error) => {
+            if (active) setNotice(error.message);
+          });
+        return () => {
+          active = false;
+        };
+      }
     }
-  }, [route]);
+  }, [route, batches]);
 
   const routeView = () => {
     const [routePath, previewPathRole] = route.split("/");
@@ -107,18 +186,41 @@ export default function App() {
       return preview ? (
         <DevelopmentPreview onSelect={startPreview} />
       ) : (
-        <Welcome go={go} />
+        <Welcome go={go} onLoginSuccess={onLoginSuccess} />
       );
     if (path === "welcome" || path === "")
-      return <Welcome go={go} notice={notice} clearNotice={() => setNotice("")} />;
+      return (
+        <Welcome
+          go={go}
+          notice={notice}
+          clearNotice={() => setNotice("")}
+          onLoginSuccess={onLoginSuccess}
+        />
+      );
     if (path === "login-error")
       return (
-        <Welcome go={go} loginError notice={notice} clearNotice={() => setNotice("")} />
+        <Welcome
+          go={go}
+          loginError
+          notice={notice}
+          clearNotice={() => setNotice("")}
+          onLoginSuccess={onLoginSuccess}
+        />
       );
-    if (path === "create-account") return <CreateAccount go={go} setNotice={setNotice} />;
-    if (path === "forgot-password") return <ForgotPassword go={go} />;
-    if (path === "verify-phone") return <VerifyPhone go={go} />;
-    if (path === "password-reset") return <PasswordReset go={go} />;
+    if (path === "create-account")
+      return <CreateAccount go={go} onRegistered={setPendingVerificationPhone} />;
+    if (path === "forgot-password")
+      return <ForgotPassword go={go} onCodeRequested={setPendingResetPhone} />;
+    if (path === "verify-phone")
+      return (
+        <VerifyPhone
+          go={go}
+          phoneNumber={pendingVerificationPhone}
+          onVerified={() => setNotice("Phone verified. Log in to continue.")}
+        />
+      );
+    if (path === "password-reset")
+      return <PasswordReset go={go} phoneNumber={pendingResetPhone} />;
     if (path === "password-changed") return <PasswordChanged go={go} />;
     if (path === "coordinator-invite")
       return <CoordinatorInvite go={go} token={route.split("/")[1]} />;
@@ -126,6 +228,8 @@ export default function App() {
       return (
         <Marketplace
           batches={batches}
+          loading={batchesLoading}
+          error={batchesError}
           go={go}
           openBatch={(b) => {
             setActiveBatch(b);
@@ -135,7 +239,7 @@ export default function App() {
         />
       );
     if (path === "batch")
-      return preview ? (
+      return activeBatch ? (
         <BatchDetails
           batch={activeBatch}
           go={go}
@@ -148,7 +252,7 @@ export default function App() {
     if (path === "reserve")
       return !user && !isPreviewOnly ? (
         <AccessWall go={go} />
-      ) : preview ? (
+      ) : activeBatch ? (
         <Reserve
           batch={activeBatch}
           go={go}
@@ -180,9 +284,7 @@ export default function App() {
           user={viewUser}
           go={go}
           setNotice={setNotice}
-          onSignOut={() => {
-            exitPreview();
-          }}
+          onSignOut={isPreviewOnly ? exitPreview : signOut}
         />
       );
     }
@@ -249,10 +351,7 @@ export default function App() {
           onSignOut={
             isPreviewOnly
               ? exitPreview
-              : () => {
-                  setUser(null);
-                  go("welcome");
-                }
+              : signOut
           }
         />
       )}

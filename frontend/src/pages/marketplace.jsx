@@ -6,7 +6,14 @@ import { Button, EmptyState, Icon } from "../components/primitives.jsx";
 import { ProduceImage } from "../components/ProduceImage.jsx";
 import { useDeliveryZones } from "../hooks/useDeliveryZones.js";
 import { fmt } from "../utils/format.js";
-export function Marketplace({ batches, go, openBatch, protectedGo }) {
+export function Marketplace({
+  batches,
+  go,
+  openBatch,
+  protectedGo,
+  loading = false,
+  error = "",
+}) {
   const [crop, setCrop] = useState("All crops");
   const [selectedBatch, setSelectedBatch] = useState(batches[0] ?? null);
   const { zones, selectedZoneId, setSelectedZoneId } = useDeliveryZones();
@@ -117,11 +124,15 @@ export function Marketplace({ batches, go, openBatch, protectedGo }) {
           </h1>
         </div>
       </div>
-      {!batches.length ? (
+      {loading ? (
+        <EmptyState icon="leaf" title="Loading available batches" text="Checking current produce availability for this location." />
+      ) : error ? (
+        <EmptyState icon="leaf" title="Marketplace could not load" text={error} />
+      ) : !batches.length ? (
         <EmptyState
           icon="leaf"
-          title="No live batches to show"
-          text="Marketplace listings will appear when HarvestLink connects to the backend."
+          title="No open batches in this location"
+          text="Check another delivery location or come back when suppliers post produce."
         />
       ) : (
         <div className="market-results-layout">
@@ -356,15 +367,21 @@ export function BatchDetails({ batch, go, protectedGo, setNotice }) {
 export function Reserve({ batch, go, setNotice, previewOnly = false }) {
   const available = Math.max(0, batch.target - batch.filled);
   const [qty, setQty] = useState(Math.min(2, available) || 1);
+  const [busy, setBusy] = useState(false);
   const submit = async () => {
     if (previewOnly) {
       setNotice("Development preview only. No reservation was submitted.");
       return;
     }
+    setBusy(true);
     try {
       await harvestApi.reserve({ batchId: batch.id, quantity: qty });
+      setNotice("Reservation placed successfully.");
+      go("orders");
     } catch (e) {
       setNotice(e.message);
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -471,8 +488,8 @@ export function Reserve({ batch, go, setNotice, previewOnly = false }) {
           <strong>{fmt(qty * batch.price)}</strong>
         </div>
         <div className="reserve-submit-area">
-          <Button onClick={submit} disabled={!available || qty > available}>
-            Reserve {qty} {batch.unit}
+          <Button onClick={submit} disabled={busy || !available || qty > available}>
+            {busy ? "Placing reservation…" : `Reserve ${qty} ${batch.unit}`}
             {qty === 1 ? "" : "s"}
           </Button>
           <small>No ship, no charge. Pay on delivery.</small>

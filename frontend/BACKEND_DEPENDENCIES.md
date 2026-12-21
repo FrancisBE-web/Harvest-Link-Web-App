@@ -34,9 +34,10 @@ but does not identify the token field returned by login or its lifecycle.
 
 The current UI has several exact mapping questions to settle:
 
-- Registration UI submits `name`, `business`, `phoneNumber`, `zone`, `password`, and `role`.
-  The database model has `fullName`, `phoneNumber`, `zoneId`, and `role`, but no business-name
-  field. Agree whether business name is supported and the exact request fields.
+- Registration UI collects and submits `fullName`, `business`, `phoneNumber`, `zone`,
+  `password`, and `role`. The database model supports `fullName`, `phoneNumber`, `zoneId`,
+  and `role`, but has no business-name field. Confirm the API field names and how the
+  business or farm name should be stored before connecting the registration request.
 - The registration and recovery UI needs to know how OTP requests, verification, resend, and
   verified-user state connect. In particular, define the request/response for both OTP flows.
 - The location service needs the `/api/zones` success shape and active-zone rules. The Prisma

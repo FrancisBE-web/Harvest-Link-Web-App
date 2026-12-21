@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { authApi } from "../api.js";
+import { authApi, toInternationalPhoneNumber } from "../api.js";
 import { AuthStory } from "../components/AuthStory.jsx";
 import { LocationSelect } from "../components/LocationSelect.jsx";
 import { Button, Field, Icon, TextInput } from "../components/primitives.jsx";
@@ -38,7 +38,7 @@ export function Welcome({
     setBusy(true);
     try {
       const session = await authApi.login({
-        phoneNumber: `${phoneCode}${phone}`,
+        phoneNumber: toInternationalPhoneNumber(phoneCode, phone),
         password,
       });
       onLoginSuccess?.(session);
@@ -214,7 +214,7 @@ export function CreateAccount({ go, onRegistered }) {
 
     setBusy(true);
     try {
-      const phoneNumber = `${phoneCode}${form.phone}`;
+      const phoneNumber = toInternationalPhoneNumber(phoneCode, form.phone);
       await authApi.register({
         fullName: form.fullName.trim(),
         businessName: form.business.trim(),

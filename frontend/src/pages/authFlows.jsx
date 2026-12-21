@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { authApi } from "../api.js";
+import { authApi, toInternationalPhoneNumber } from "../api.js";
 import { Brand, Button, Icon, TextInput } from "../components/primitives.jsx";
 import { AuthStory } from "../components/AuthStory.jsx";
 import { PhoneField } from "./auth.jsx";
@@ -105,7 +105,7 @@ export function ForgotPassword({ go, onCodeRequested }) {
     setError("");
     setBusy(true);
     try {
-      const phoneNumber = `${phoneCode}${phone}`;
+        const phoneNumber = toInternationalPhoneNumber(phoneCode, phone);
       await authApi.requestPasswordReset({ phoneNumber });
       onCodeRequested?.(phoneNumber);
       go("password-reset");

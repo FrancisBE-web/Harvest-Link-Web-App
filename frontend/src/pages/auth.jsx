@@ -1,11 +1,17 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { authApi } from "../api.js";
 import { AuthStory } from "../components/AuthStory.jsx";
 import { LocationSelect } from "../components/LocationSelect.jsx";
 import { Button, Field, Icon, TextInput } from "../components/primitives.jsx";
 import { useDeliveryZones } from "../hooks/useDeliveryZones.js";
 
-export function Welcome({ go, notice, clearNotice, loginError = false }) {
+export function Welcome({
+  go,
+  notice,
+  clearNotice,
+  onLoginSuccess,
+  loginError = false,
+}) {
   const [phone, setPhone] = useState("");
   const [phoneCode, setPhoneCode] = useState("+234");
   const [password, setPassword] = useState("");
@@ -31,7 +37,11 @@ export function Welcome({ go, notice, clearNotice, loginError = false }) {
 
     setBusy(true);
     try {
-      await authApi.login({ phoneNumber: `${phoneCode}${phone}`, password });
+      const session = await authApi.login({
+        phoneNumber: `${phoneCode}${phone}`,
+        password,
+      });
+      onLoginSuccess?.(session);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -163,7 +173,7 @@ export function PhoneField({
   );
 }
 
-export function CreateAccount({ go }) {
+export function CreateAccount({ go, onRegistered }) {
   const [role, setRole] = useState("BUYER");
   const [phoneCode, setPhoneCode] = useState("+234");
   const [error, setError] = useState("");
@@ -177,6 +187,15 @@ export function CreateAccount({ go }) {
     password: "",
   });
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+
+  useEffect(() => {
+    if (!form.zone && (selectedZoneId || zones[0]?.id)) {
+      setForm((current) => ({
+        ...current,
+        zone: current.zone || selectedZoneId || zones[0].id,
+      }));
+    }
+  }, [form.zone, selectedZoneId, zones]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -195,14 +214,17 @@ export function CreateAccount({ go }) {
 
     setBusy(true);
     try {
+      const phoneNumber = `${phoneCode}${form.phone}`;
       await authApi.register({
         fullName: form.fullName.trim(),
-        business: form.business.trim(),
-        phoneNumber: `${phoneCode}${form.phone}`,
-        zone: form.zone,
+        businessName: form.business.trim(),
+        phoneNumber,
+        zoneId: form.zone || undefined,
         password: form.password,
         role,
       });
+      onRegistered?.(phoneNumber);
+      go("verify-phone");
     } catch (requestError) {
       setError(requestError.message);
     } finally {

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { harvestApi } from "../api.js";
 import {
   Button,
@@ -8,7 +8,6 @@ import {
   OrderProgress,
   ScreenTitle,
   TextInput,
-  UnavailablePage,
 } from "../components/primitives.jsx";
 import { ProduceImage } from "../components/ProduceImage.jsx";
 import { useDeliveryZones } from "../hooks/useDeliveryZones.js";
@@ -16,8 +15,7 @@ import { fmt } from "../utils/format.js";
 import { preview } from "../config/preview.js";
 import { designOrderPreview } from "../data.js";
 export function Orders({ go, setNotice, previewOnly = false }) {
-  if (!preview)
-    return <UnavailablePage title="Order history is not connected yet." go={go} />;
+  if (!preview) return <LiveOrders setNotice={setNotice} />;
   const confirmReceipt = async () => {
     if (previewOnly) {
       setNotice("Development preview only. Receipt confirmation was not submitted.");
@@ -96,6 +94,100 @@ export function Orders({ go, setNotice, previewOnly = false }) {
           </div>
         </section>
       </div>
+    </div>
+  );
+}
+
+function LiveOrders({ setNotice }) {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [confirmingId, setConfirmingId] = useState("");
+
+  const loadOrders = async () => {
+    setError("");
+    try {
+      const result = await harvestApi.listOrders();
+      setOrders(result.orders);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadOrders();
+  }, []);
+
+  const confirmReceipt = async (orderId) => {
+    setConfirmingId(orderId);
+    try {
+      await harvestApi.confirmReceipt(orderId);
+      setNotice("Delivery confirmed.");
+      await loadOrders();
+    } catch (requestError) {
+      setNotice(requestError.message);
+    } finally {
+      setConfirmingId("");
+    }
+  };
+
+  return (
+    <div className="content-width">
+      <ScreenTitle
+        eyebrow="YOUR HARVESTLINK ACTIVITY"
+        title="My orders"
+        text="Follow each batch from reservation to delivery."
+      />
+      {loading ? (
+        <EmptyState title="Loading your orders" text="Getting the latest order updates." />
+      ) : error ? (
+        <EmptyState title="Orders could not load" text={error} />
+      ) : orders.length === 0 ? (
+        <EmptyState
+          title="No orders yet"
+          text="Your reservations will appear here after you join a batch."
+        />
+      ) : (
+        <div className="orders-layout">
+          <section className="order-card active-order">
+            {orders.map((order) => {
+              const batch = order.batch || {};
+              const listing = batch.listing || {};
+              const zone = batch.zone?.name || "Delivery location";
+              const crop = listing.produceName || "Produce";
+              const unit = listing.unit?.toLowerCase() || "unit";
+              return (
+                <article className="live-order-row" key={order.id}>
+                  <div className="order-status-top">
+                    <div>
+                      <span className="status-label">
+                        <i /> {String(order.status || "RESERVED").replaceAll("_", " ")}
+                      </span>
+                      <h2>
+                        {order.quantity} {unit}{order.quantity === 1 ? "" : "s"} of {crop} · {zone}
+                      </h2>
+                      <p>{order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "Order date unavailable"}</p>
+                    </div>
+                  </div>
+                  {order.status === "IN_TRANSIT" && (
+                    <div className="order-actions">
+                      <Button
+                        kind="soft"
+                        disabled={confirmingId === order.id}
+                        onClick={() => confirmReceipt(order.id)}
+                      >
+                        {confirmingId === order.id ? "Confirming…" : "Confirm receipt"}
+                      </Button>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

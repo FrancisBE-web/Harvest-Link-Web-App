@@ -95,7 +95,7 @@ function ErrorMessage({ children }) {
   ) : null;
 }
 
-export function ForgotPassword({ go }) {
+export function ForgotPassword({ go, onCodeRequested }) {
   const [phone, setPhone] = useState("");
   const [phoneCode, setPhoneCode] = useState("+234");
   const [error, setError] = useState("");
@@ -105,7 +105,9 @@ export function ForgotPassword({ go }) {
     setError("");
     setBusy(true);
     try {
-      await authApi.requestPasswordReset({ phoneNumber: `${phoneCode}${phone}` });
+      const phoneNumber = `${phoneCode}${phone}`;
+      await authApi.requestPasswordReset({ phoneNumber });
+      onCodeRequested?.(phoneNumber);
       go("password-reset");
     } catch (requestError) {
       setError(requestError.message);
@@ -143,7 +145,7 @@ export function ForgotPassword({ go }) {
   );
 }
 
-export function VerifyPhone({ go }) {
+export function VerifyPhone({ go, phoneNumber, onVerified }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -152,7 +154,13 @@ export function VerifyPhone({ go }) {
     setError("");
     setBusy(true);
     try {
-      await authApi.requestVerification({ code });
+      if (!phoneNumber) {
+        setError("Return to registration and create your account first.");
+        return;
+      }
+      await authApi.requestVerification({ phoneNumber, code });
+      onVerified?.();
+      go("welcome");
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -186,7 +194,7 @@ export function VerifyPhone({ go }) {
   );
 }
 
-export function PasswordReset({ go }) {
+export function PasswordReset({ go, phoneNumber }) {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -200,7 +208,12 @@ export function PasswordReset({ go }) {
     if (password !== confirmation) return setError("Passwords do not match.");
     setBusy(true);
     try {
-      await authApi.resetPassword({ code, password });
+      if (!phoneNumber) {
+        setError("Return to password recovery and enter your phone number first.");
+        return;
+      }
+      const { resetToken } = await authApi.verifyPasswordReset({ phoneNumber, code });
+      await authApi.resetPassword({ phoneNumber, resetToken, password });
       go("password-changed");
     } catch (requestError) {
       setError(requestError.message);
@@ -294,7 +307,12 @@ export function CoordinatorInvite({ go, token }) {
     if (password !== confirmation) return setError("Passwords do not match.");
     setBusy(true);
     try {
-      await authApi.acceptCoordinatorInvite({ token, name, password });
+      await authApi.acceptCoordinatorInvite({
+        token,
+        fullName: name,
+        password,
+      });
+      go("welcome");
     } catch (requestError) {
       setError(requestError.message);
     } finally {

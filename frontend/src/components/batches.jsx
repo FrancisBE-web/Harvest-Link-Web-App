@@ -1,6 +1,5 @@
 import React from "react";
 import { Icon } from "./primitives.jsx";
-import { ProduceImage } from "./ProduceImage.jsx";
 import { fmt } from "../utils/format.js";
 export function BatchCard({ batch, onClick, selected = false }) {
   const fill = Math.round((batch.filled / batch.target) * 100);
@@ -8,8 +7,7 @@ export function BatchCard({ batch, onClick, selected = false }) {
   return (
     <article className={`batch-card ${selected ? "selected" : ""}`}>
       <button className="batch-card-main" onClick={onClick}>
-        <div className="batch-card-top">
-          <ProduceImage kind={batch.image} className="market-produce-image" />
+        <div className="batch-card-top batch-card-top-text-only">
           <div className="batch-card-description">
             <h3>
               {batch.crop} <span>({batch.variety})</span>

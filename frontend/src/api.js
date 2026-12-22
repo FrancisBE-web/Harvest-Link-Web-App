@@ -16,9 +16,8 @@ export class ApiError extends Error {
 }
 
 export function toBackendPhoneNumber(localNumber) {
-  let nationalDigits = String(localNumber || "").replace(/\D/g, "");
+  const nationalDigits = String(localNumber || "").replace(/\D/g, "");
 
-  if (nationalDigits.startsWith("0")) nationalDigits = nationalDigits.slice(1);
   if (nationalDigits.length < 7) {
     throw new ApiError("Enter a valid phone number.", 400);
   }

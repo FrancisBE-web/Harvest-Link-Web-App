@@ -1,17 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { authApi, toInternationalPhoneNumber } from "../api.js";
+import { authApi, toBackendPhoneNumber } from "../api.js";
 import { AuthStory } from "../components/AuthStory.jsx";
 import { LocationSelect } from "../components/LocationSelect.jsx";
 import { Button, Field, Icon, TextInput } from "../components/primitives.jsx";
 import { useDeliveryZones } from "../hooks/useDeliveryZones.js";
 
-export function Welcome({
-  go,
-  notice,
-  clearNotice,
-  onLoginSuccess,
-  loginError = false,
-}) {
+export function Welcome({ go, notice, clearNotice, onLoginSuccess, loginError = false }) {
   const [phone, setPhone] = useState("");
   const [phoneCode, setPhoneCode] = useState("+234");
   const [password, setPassword] = useState("");
@@ -38,7 +32,7 @@ export function Welcome({
     setBusy(true);
     try {
       const session = await authApi.login({
-        phoneNumber: toInternationalPhoneNumber(phoneCode, phone),
+        phoneNumber: toBackendPhoneNumber(phone),
         password,
       });
       onLoginSuccess?.(session);
@@ -214,7 +208,7 @@ export function CreateAccount({ go, onRegistered }) {
 
     setBusy(true);
     try {
-      const phoneNumber = toInternationalPhoneNumber(phoneCode, form.phone);
+      const phoneNumber = toBackendPhoneNumber(form.phone);
       await authApi.register({
         fullName: form.fullName.trim(),
         businessName: form.business.trim(),

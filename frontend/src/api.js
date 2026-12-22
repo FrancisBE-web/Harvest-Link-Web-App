@@ -1,5 +1,8 @@
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000"
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD
+    ? "https://harvest-link-api.onrender.com"
+    : "http://localhost:5000")
 ).replace(/\/$/, "");
 
 const SESSION_KEY = "harvestlink-session";
@@ -10,6 +13,18 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.status = status;
   }
+}
+
+export function toInternationalPhoneNumber(countryCode, localNumber) {
+  const countryDigits = String(countryCode || "").replace(/\D/g, "");
+  let nationalDigits = String(localNumber || "").replace(/\D/g, "");
+
+  if (nationalDigits.startsWith("0")) nationalDigits = nationalDigits.slice(1);
+  if (!countryDigits || nationalDigits.length < 7) {
+    throw new ApiError("Enter a valid phone number.", 400);
+  }
+
+  return `+${countryDigits}${nationalDigits}`;
 }
 
 export function getStoredSession() {

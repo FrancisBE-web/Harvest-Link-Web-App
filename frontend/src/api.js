@@ -15,16 +15,15 @@ export class ApiError extends Error {
   }
 }
 
-export function toInternationalPhoneNumber(countryCode, localNumber) {
-  const countryDigits = String(countryCode || "").replace(/\D/g, "");
+export function toBackendPhoneNumber(localNumber) {
   let nationalDigits = String(localNumber || "").replace(/\D/g, "");
 
   if (nationalDigits.startsWith("0")) nationalDigits = nationalDigits.slice(1);
-  if (!countryDigits || nationalDigits.length < 7) {
+  if (nationalDigits.length < 7) {
     throw new ApiError("Enter a valid phone number.", 400);
   }
 
-  return `+${countryDigits}${nationalDigits}`;
+  return nationalDigits;
 }
 
 export function getStoredSession() {
@@ -80,7 +79,8 @@ async function request(path, { auth = false, body, headers = {}, ...init } = {})
 
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload?.success === false) {
-    const message = payload?.message || `HarvestLink returned an error (${response.status}).`;
+    const message =
+      payload?.message || `HarvestLink returned an error (${response.status}).`;
     throw new ApiError(message, response.status);
   }
 
@@ -215,11 +215,14 @@ export const harvestApi = {
   },
 
   async reserve({ batchId, quantity }) {
-    const result = await request(`/api/batches/${encodeURIComponent(batchId)}/reservations`, {
-      method: "POST",
-      auth: true,
-      body: { quantity },
-    });
+    const result = await request(
+      `/api/batches/${encodeURIComponent(batchId)}/reservations`,
+      {
+        method: "POST",
+        auth: true,
+        body: { quantity },
+      },
+    );
     return result.data;
   },
 
@@ -309,11 +312,14 @@ export const coordinatorApi = {
     return result.data || [];
   },
   async updateIssue(issueId, details) {
-    const result = await request(`/api/coordinator/issues/${encodeURIComponent(issueId)}`, {
-      method: "PATCH",
-      auth: true,
-      body: details,
-    });
+    const result = await request(
+      `/api/coordinator/issues/${encodeURIComponent(issueId)}`,
+      {
+        method: "PATCH",
+        auth: true,
+        body: details,
+      },
+    );
     return result.data;
   },
 };
